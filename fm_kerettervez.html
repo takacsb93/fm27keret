@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FM Kerettervező — 3-4-2-1 & Gemini AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    .pitch-surface {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.024) 0px,
+          rgba(255, 255, 255, 0.024) 44px,
+          rgba(0, 0, 0, 0.03) 44px,
+          rgba(0, 0, 0, 0.03) 88px
+        ),
+        radial-gradient(circle at 50% 45%, #166534 0%, #14532d 55%, #0a361d 100%);
+    }
+
+    .drag-over-card {
+      box-shadow: 0 0 0 2px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8 !important;
+    }
+
+    .drag-over-slot {
+      background-color: rgba(56, 189, 248, 0.24) !important;
+      border-color: #38bdf8 !important;
+    }
+
+    .dragging-source {
+      opacity: 0.45;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Main Application Shell -->
+  <div class="flex flex-col lg:flex-row flex-1 min-h-screen lg:h-screen lg:overflow-hidden">
+
+    <!-- LEFT SIDEBAR: Player Pool & Gemini AI Scanner -->
+    <aside id="sidebar" class="w-full lg:w-[390px] xl:w-[410px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col shrink-0 lg:h-screen">
+
+      <!-- Sidebar Header & Gemini Upload Dropzone -->
+      <div class="p-3.5 border-b border-slate-800 space-y-2.5 bg-slate-900/95">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold tracking-tight text-white">Játékoskeret <span id="sidebarCountBadge" class="text-xs font-semibold text-emerald-400">(0)</span></h2>
+              <p class="text-[11px] text-slate-400">Zöld = otthonos szerepkör · Húzd a pályára</p>
+            </div>
+          </div>
+          <button id="btnManualAdd" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition shrink-0">
+            + Új játékos
+          </button>
+        </div>
+
+        <!-- Gemini AI Screenshot Dropzone -->
+        <div id="dropZone" class="relative group rounded-xl border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-950/60 hover:bg-emerald-950/20 p-3 transition cursor-pointer text-center">
+          <input type="file" id="fileInput" accept="image/*" class="hidden" />
+          <div id="dropZoneIdle" class="space-y-1">
+            <div class="flex items-center justify-center gap-1.5 text-emerald-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span class="text-xs font-bold text-slate-100">Képernyőkép beolvasása (Gemini AI)</span>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Kattints, húzz ide képet, vagy <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 border border-slate-700 rounded text-slate-300">Ctrl+V</kbd> bárhol
+            </p>
+          </div>
+          <div id="dropZoneLoading" class="hidden py-1 space-y-1.5">
+            <div class="flex items-center justify-center gap-2 text-emerald-400">
+              <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span id="loadingStatusText" class="text-xs font-semibold text-emerald-300">Gemini AI elemzi a táblázatot...</span>
+            </div>
+            <p class="text-[10px] text-slate-400">Kölcsönadottak kiszűrése, Le/Ri és szerepkörök kiolvasása...</p>
+          </div>
+        </div>
+
+        <!-- Append Toggle & Status -->
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer select-none text-slate-300 hover:text-white">
+            <input type="checkbox" id="chkAppendMode" class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
+            <span>Hozzáadás a meglévő kerethez</span>
+          </label>
+          <span id="scanResultBadge" class="hidden text-[11px] font-medium text-emerald-400"></span>
+        </div>
+
+        <!-- Error Box -->
+        <div id="errorBox" class="hidden rounded-lg bg-rose-950/70 border border-rose-500/40 p-2 text-xs text-rose-200 flex items-start justify-between gap-2">
+          <span id="errorText" class="leading-snug"></span>
+          <button id="btnCloseError" class="text-rose-400 hover:text-rose-200 font-bold px-1">&times;</button>
+        </div>
+
+        <!-- Search & Sort Controls -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="relative col-span-2">
+            <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+            </svg>
+            <input type="text" id="searchInput" placeholder="Keresés név vagy poszt alapján..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:outline-none text-slate-200 placeholder:text-slate-500" />
+          </div>
+
+          <select id="sortSelect" class="px-2 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:outline-none text-slate-200">
+            <option value="best">Rendezés: Legjobb érték</option>
+            <option value="name">Rendezés: Név (A-Z)</option>
+            <option value="GK">Rendezés: GK</option>
+            <option value="DC">Rendezés: DC</option>
+            <option value="WB">Rendezés: WB</option>
+            <option value="MC">Rendezés: MC</option>
+            <option value="AMRL">Rendezés: AM(RL)</option>
+            <option value="AMC">Rendezés: AM(C)</option>
+          </select>
+
+          <label class="flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] rounded-lg bg-slate-950 border border-slate-800 cursor-pointer select-none text-slate-300 hover:border-slate-700">
+            <input type="checkbox" id="chkUnplacedOnly" class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
+            <span>Csak ki nem osztott</span>
+          </label>
+        </div>
+
+        <!-- Natural Position Filter Pills -->
+        <div id="posFilterBar" class="flex flex-wrap gap-1 pt-0.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Player Pool List -->
+      <div id="playerListContainer" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Sidebar Footer Actions -->
+      <div class="p-2.5 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
+        <button id="btnClearSquad" class="w-full py-1.5 px-2.5 text-xs font-medium rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition">
+          Teljes keret törlése
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN PANEL: Top Bar & Tactical Pitch -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-950 lg:h-screen lg:overflow-hidden">
+
+      <!-- Top Bar -->
+      <header class="px-3.5 py-2.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <!-- Brand & Save Status -->
+        <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">FM Kerettervező</h1>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 font-semibold">3-4-2-1</span>
+          <span id="saveStatus" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-400 flex items-center gap-1.5">
+            <span id="saveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="saveText">Mentve</span>
+          </span>
+        </div>
+
+        <!-- Auto-Arrange Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-xl p-1">
+          <select id="autoModeSelect" class="px-2 py-1 text-xs rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="balanced">Otthonos + Érték (ajánlott)</option>
+            <option value="natural_only">Csak otthonos posztok</option>
+            <option value="rating_only">Csak legmagasabb érték</option>
+          </select>
+          <button id="btnAutoArrange" class="px-3 py-1 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Auto-rendezés</span>
+          </button>
+          <button id="btnUndo" disabled class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition" title="Előző felállás visszaállítása">
+            Visszavonás
+          </button>
+          <button id="btnClearPitch" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800/60 transition" title="Összes játékos levétele a pályáról">
+            Pálya ürítése
+          </button>
+        </div>
+
+        <!-- Stats, Display Toggle & JSON Export/Import -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Averages -->
+          <div class="flex items-center gap-2.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1">
+            <div class="text-center">
+              <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Kezdő XI</div>
+              <div id="statStartingAvg" class="text-xs font-bold text-emerald-400">—</div>
+            </div>
+            <div class="w-px h-5 bg-slate-800"></div>
+            <div class="text-center">
+              <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Csere XI</div>
+              <div id="statSubAvg" class="text-xs font-bold text-sky-400">—</div>
+            </div>
+          </div>
+
+          <!-- Value Display Mode -->
+          <div class="flex items-center gap-1 bg-slate-950/80 border border-slate-800 rounded-lg p-0.5 text-[11px]">
+            <button id="btnModeRole" class="px-2 py-1 rounded-md font-semibold transition bg-emerald-600 text-white">Pozíció értéke</button>
+            <button id="btnModeBest" class="px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200">Legjobb érték</button>
+          </div>
+
+          <!-- JSON Export / Import -->
+          <div class="flex items-center gap-1">
+            <button id="btnExportJson" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Keret és felállás mentése JSON fájlba">
+              Export JSON
+            </button>
+            <button id="btnImportJson" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Korábban mentett JSON fájl betöltése">
+              Import JSON
+            </button>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </header>
+
+      <!-- Tactical Pitch Area -->
+      <div class="flex-1 overflow-y-auto p-2.5 sm:p-3.5 lg:p-4 flex items-stretch justify-center">
+        <div class="relative w-full max-w-6xl min-h-[760px] lg:min-h-0 lg:h-full rounded-2xl pitch-surface border-2 border-emerald-900/80 shadow-2xl overflow-hidden flex flex-col justify-between p-2.5 sm:p-4">
+
+          <!-- Pitch Markings SVG Overlay -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-25" preserveAspectRatio="none" viewBox="0 0 1000 700">
+            <rect x="18" y="16" width="964" height="668" fill="none" stroke="white" stroke-width="3" rx="4" />
+            <line x1="18" y1="350" x2="982" y2="350" stroke="white" stroke-width="2.5" />
+            <circle cx="500" cy="350" r="78" fill="none" stroke="white" stroke-width="2.5" />
+            <circle cx="500" cy="350" r="4" fill="white" />
+            <rect x="290" y="16" width="420" height="110" fill="none" stroke="white" stroke-width="2.5" />
+            <rect x="395" y="16" width="210" height="42" fill="none" stroke="white" stroke-width="2" />
+            <path d="M 435 126 A 75 75 0 0 0 565 126" fill="none" stroke="white" stroke-width="2" />
+            <rect x="290" y="574" width="420" height="110" fill="none" stroke="white" stroke-width="2.5" />
+            <rect x="395" y="642" width="210" height="42" fill="none" stroke="white" stroke-width="2" />
+            <path d="M 435 574 A 75 75 0 0 1 565 574" fill="none" stroke="white" stroke-width="2" />
+          </svg>
+
+          <!-- FORMATION ROWS (3-4-2-1 Unified DC & MC boxes) -->
+          <div id="pitchGrid" class="relative z-10 flex flex-col justify-between flex-1 gap-2.5 sm:gap-3">
+
+            <!-- ROW 1: Attacking Row (AML, AMC, AMR) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-start max-w-5xl mx-auto w-full">
+              <div data-pos-container="AML"></div>
+              <div data-pos-container="AMC" class="md:mt-3"></div>
+              <div data-pos-container="AMR"></div>
+            </div>
+
+            <!-- ROW 2: Wingbacks & Unified Midfielders (WBL [3], MC [6: 2x3], WBR [3]) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center w-full">
+              <div data-pos-container="WBL" class="lg:col-span-3 lg:-mt-3"></div>
+              <div data-pos-container="MC" class="lg:col-span-6"></div>
+              <div data-pos-container="WBR" class="lg:col-span-3 lg:-mt-3"></div>
+            </div>
+
+            <!-- ROW 3: Unified Central Defenders (DC [9: 3x3]) -->
+            <div class="w-full max-w-5xl mx-auto">
+              <div data-pos-container="DC"></div>
+            </div>
+
+            <!-- ROW 4: Goalkeeper (GK [3]) -->
+            <div class="w-full max-w-xs mx-auto">
+              <div data-pos-container="GK"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: Manual Add / Edit Player -->
+  <div id="playerModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="playerModalTitle" class="text-sm font-bold text-white">Új játékos hozzáadása</h3>
+        <button id="btnClosePlayerModal" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="playerForm" class="p-5 space-y-3">
+        <input type="hidden" id="editPlayerId" value="" />
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Játékos neve *</label>
+            <input type="text" id="fName" required placeholder="pl. Nagy Ádám" class="w-full px-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Position (FM)</label>
+            <input type="text" id="fPos" placeholder="pl. D/WB RL" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Bal láb (Le, 1–20)</label>
+            <input type="text" id="fLeftFoot" placeholder="pl. 15 vagy üres" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Jobb láb (Ri, 1–20)</label>
+            <input type="text" id="fRightFoot" placeholder="pl. 20 vagy üres" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">GK (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="fGK" value="35.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">DC (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="fDC" value="65.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">WB (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="fWB" value="60.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">MC (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="fMC" value="68.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">AM(RL) (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="fAMRL" value="62.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">AM(C) (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="fAMC" value="64.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelPlayer" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Mégse</button>
+          <button type="submit" id="btnSavePlayer" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">Mentés</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick Player Picker -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="pickerTitle" class="text-sm font-bold text-white">Játékos választása</h3>
+          <p id="pickerSubtitle" class="text-[11px] text-slate-400">Otthonos játékosok előre sorolva</p>
+        </div>
+        <button id="btnClosePicker" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-2.5 border-b border-slate-800">
+        <input type="text" id="pickerSearch" placeholder="Keresés..." class="w-full px-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+      </div>
+      <div id="pickerList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Custom Confirmation Dialog -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-sm font-bold text-white">Megerősítés</h3>
+      <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Mégse</button>
+        <button id="btnConfirmOk" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white">Igen, mehet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Application Script (ES Module with Firebase Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // CONFIGURATION & CONSTANTS
+    // =========================================================================
+    const GEMINI_MODEL = 'gemini-3-flash-preview';
+    const apiKey = ''; // Runtime-provided
+
+    // Pitch position boxes (Total 33 slots = 11 Starter + 11 Sub + 11 Reserve)
+    const POSITIONS = [
+      { id: 'AML', label: 'AML', fullName: 'Bal szélső támadó',  roleKey: 'AMRL', cols: 1, slots: 3 },
+      { id: 'AMC', label: 'AMC', fullName: 'Támadó középpályás', roleKey: 'AMC',  cols: 1, slots: 3 },
+      { id: 'AMR', label: 'AMR', fullName: 'Jobb szélső támadó', roleKey: 'AMRL', cols: 1, slots: 3 },
+      { id: 'WBL', label: 'WBL', fullName: 'Bal szélső védő',    roleKey: 'WB',   cols: 1, slots: 3 },
+      { id: 'MC',  label: 'MC',  fullName: 'Középpályások (2×3)', roleKey: 'MC',   cols: 2, slots: 6 },
+      { id: 'WBR', label: 'WBR', fullName: 'Jobb szélső védő',   roleKey: 'WB',   cols: 1, slots: 3 },
+      { id: 'DC',  label: 'DC',  fullName: 'Belső védők (3×3)',  roleKey: 'DC',   cols: 3, slots: 9 },
+      { id: 'GK',  label: 'GK',  fullName: 'Kapus',              roleKey: 'GK',   cols: 1, slots: 3 },
+    ];
+
+    const ROLE_LABELS = {
+      GK: 'GK',
+      DC: 'DC',
+      WB: 'WB',
+      MC: 'MC',
+      AMRL: 'AM(RL)',
+      AMC: 'AM(C)',
+    };
+
+    const FILTER_OPTIONS = ['ALL', 'GK', 'DC', 'WBL', 'WBR', 'MC', 'AML', 'AMR', 'AMC'];
+    const TIER_NAMES = ['Kezdő', 'Csere', 'Tartalék'];
+
+    // =========================================================================
+    // STATE & FIREBASE REFS
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'fm-kerettervezo-default';
+    let saveTimer = null;
+
+    let state = {
+      players: [], // { id, name, positionRaw, naturalPositions, leftFoot, rightFoot, ratings: { GK, DC, WB, MC, AMRL, AMC }, bestRole, bestValue }
+      pitch: createEmptyPitch(),
+      displayMode: 'role', // 'role' | 'best'
+    };
+
+    let uiState = {
+      search: '',
+      sort: 'best',
+      posFilter: 'ALL',
+      unplacedOnly: false,
+      pickerTarget: null,
+      confirmCallback: null,
+      dragPayload: null,
+      previousPitch: null, // For Undo
+    };
+
+    function createEmptyPitch() {
+      const p = {};
+      POSITIONS.forEach(pos => {
+        p[pos.id] = Array(pos.slots).fill(null);
+      });
+      return p;
+    }
+
+    // =========================================================================
+    // FM POSITION PARSER & NATURAL ROLE LOGIC
+    // =========================================================================
+    function parseFMPosition(positionRaw) {
+      if (!positionRaw || typeof positionRaw !== 'string') return [];
+      // Remove trailing ellipsis and normalize whitespace
+      const cleaned = positionRaw.replace(/\.{2,}/g, '').trim();
+      if (!cleaned) return [];
+
+      const result = new Set();
+      const parts = cleaned.split(',');
+
+      for (let rawPart of parts) {
+        let part = rawPart.trim().toUpperCase();
+        if (!part) continue;
+
+        if (part === 'GK') {
+          result.add('GK');
+          continue;
+        }
+        if (part === 'DM') {
+          result.add('DM');
+          continue;
+        }
+        if (part === 'ST' || part === 'FC' || part === 'F C' || part === 'F') {
+          result.add('ST');
+          continue;
+        }
+
+        // Split into role group (before space) and side letters (after space)
+        // Examples: "AM RC", "D/WB RL", "WB/AM L", "D C", "M C", "F C", "AM RLC"
+        const tokens = part.split(/\s+/).filter(Boolean);
+        let rolesStr = tokens[0] || '';
+        let sidesStr = tokens.slice(1).join('') || '';
+
+        // Handle compact forms without space like "AML", "AMR", "AMC", "WBL", "WBR", "DC", "MC", "DL", "DR"
+        if (!sidesStr && !rolesStr.includes('/')) {
+          const compactMatch = rolesStr.match(/^(GK|DM|ST|AM|WB|M|D|F)([RLC]+)?$/);
+          if (compactMatch) {
+            rolesStr = compactMatch[1];
+            sidesStr = compactMatch[2] || '';
+          }
+        }
+
+        const roleGroups = rolesStr.split('/').filter(Boolean);
+        const sides = sidesStr ? sidesStr.split('').filter(c => 'RLC'.includes(c)) : [];
+
+        for (const rg of roleGroups) {
+          if (rg === 'GK') {
+            result.add('GK');
+          } else if (rg === 'DM') {
+            result.add('DM');
+          } else if (rg === 'ST' || rg === 'F') {
+            result.add('ST');
+          } else if (rg === 'D' || rg === 'WB' || rg === 'M' || rg === 'AM') {
+            if (sides.length > 0) {
+              for (const s of sides) {
+                result.add(rg + s);
+              }
+            } else {
+              // Fallback if side was truncated
+              if (rg === 'D') result.add('DC');
+              if (rg === 'M') result.add('MC');
+              if (rg === 'AM') result.add('AMC');
+              if (rg === 'WB') { result.add('WBL'); result.add('WBR'); }
+            }
+          }
+        }
+      }
+
+      return Array.from(result);
+    }
+
+    // Check if player is natural at a specific pitch position box (GK, DC, WBL, WBR, MC, AML, AMR, AMC)
+    function isNaturalAtPitchPos(player, pitchPosId) {
+      const nat = player.naturalPositions || [];
+      switch (pitchPosId) {
+        case 'GK':  return nat.includes('GK');
+        case 'DC':  return nat.includes('DC');
+        case 'WBL': return nat.includes('WBL') || nat.includes('DL');
+        case 'WBR': return nat.includes('WBR') || nat.includes('DR');
+        case 'MC':  return nat.includes('MC');
+        case 'AML': return nat.includes('AML');
+        case 'AMR': return nat.includes('AMR');
+        case 'AMC': return nat.includes('AMC');
+        default:    return false;
+      }
+    }
+
+    // Check if player is natural for a rating key (GK, DC, WB, MC, AMRL, AMC)
+    function isNaturalForRoleKey(player, roleKey) {
+      const nat = player.naturalPositions || [];
+      switch (roleKey) {
+        case 'GK':   return nat.includes('GK');
+        case 'DC':   return nat.includes('DC');
+        case 'WB':   return nat.includes('WBL') || nat.includes('WBR') || nat.includes('DL') || nat.includes('DR');
+        case 'MC':   return nat.includes('MC');
+        case 'AMRL': return nat.includes('AML') || nat.includes('AMR');
+        case 'AMC':  return nat.includes('AMC');
+        default:     return false;
+      }
+    }
+
+    function computeBestRole(positionRaw, ratings) {
+      const nat = parseFMPosition(positionRaw);
+      if (nat.includes('GK')) {
+        return { bestRole: 'GK', bestValue: Number(ratings.GK) || 0 };
+      }
+      let bestRole = 'DC';
+      let bestValue = -1;
+      for (const key of ['GK', 'DC', 'WB', 'MC', 'AMRL', 'AMC']) {
+        const val = Number(ratings[key]) || 0;
+        if (val > bestValue) {
+          bestValue = val;
+          bestRole = key;
+        }
+      }
+      return { bestRole, bestValue };
+    }
+
+    // =========================================================================
+    // FIREBASE PERSISTENCE (Strictly following Firestore rules)
+    // =========================================================================
+    function setSaveIndicator(status) {
+      const dot = document.getElementById('saveDot');
+      const text = document.getElementById('saveText');
+      if (status === 'saving') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = 'Mentés...';
+      } else if (status === 'saved') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        text.textContent = 'Mentve';
+      } else if (status === 'offline') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+        text.textContent = 'Helyi munkamenet';
+      }
+    }
+
+    async function initFirebaseAndLoad() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSaveIndicator('offline');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          setSaveIndicator('offline');
+          return;
+        }
+
+        const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'fm_planner', 'squad_state');
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data && data.payloadJson) {
+            const parsed = JSON.parse(data.payloadJson);
+            applyLoadedState(parsed);
+            renderAll();
+          }
+        }
+        setSaveIndicator('saved');
+      } catch (err) {
+        console.warn('Firebase inicializálási figyelmeztetés:', err);
+        setSaveIndicator('offline');
+      }
+    }
+
+    function applyLoadedState(parsed) {
+      if (!parsed || !Array.isArray(parsed.players)) return;
+      state.players = parsed.players.map(p => {
+        const positionRaw = p.positionRaw || p.pos || '';
+        const naturalPositions = Array.isArray(p.naturalPositions) && p.naturalPositions.length > 0
+          ? p.naturalPositions
+          : parseFMPosition(positionRaw);
+        const ratings = {
+          GK: Number(p.ratings?.GK) || 0,
+          DC: Number(p.ratings?.DC) || 0,
+          WB: Number(p.ratings?.WB) || 0,
+          MC: Number(p.ratings?.MC) || 0,
+          AMRL: Number(p.ratings?.AMRL) || 0,
+          AMC: Number(p.ratings?.AMC) || 0,
+        };
+        const { bestRole, bestValue } = computeBestRole(positionRaw, ratings);
+        return {
+          id: p.id || generateId(),
+          name: p.name || 'Ismeretlen',
+          positionRaw,
+          naturalPositions,
+          leftFoot: p.leftFoot ?? null,
+          rightFoot: p.rightFoot ?? null,
+          ratings,
+          bestRole,
+          bestValue,
+        };
+      });
+
+      state.pitch = createEmptyPitch();
+      if (parsed.pitch) {
+        POSITIONS.forEach(pos => {
+          if (Array.isArray(parsed.pitch[pos.id]) && parsed.pitch[pos.id].length === pos.slots) {
+            state.pitch[pos.id] = parsed.pitch[pos.id];
+          }
+        });
+      }
+      if (parsed.displayMode === 'role' || parsed.displayMode === 'best') {
+        state.displayMode = parsed.displayMode;
+      }
+    }
+
+    function scheduleSave() {
+      if (!db || !currentUser) return;
+      setSaveIndicator('saving');
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'fm_planner', 'squad_state');
+          await setDoc(docRef, {
+            payloadJson: JSON.stringify(state),
+            updatedAt: new Date().toISOString(),
+          });
+          setSaveIndicator('saved');
+        } catch (err) {
+          console.warn('Mentési hiba:', err);
+          setSaveIndicator('offline');
+        }
+      }, 450);
+    }
+
+    // =========================================================================
+    // HUNGARIAN ALGORITHM (KUHN-MUNKRES) FOR OPTIMAL LINEUP
+    // =========================================================================
+    // Maximizes total weight for N rows (players) x M cols (slots)
+    function hungarianMaxWeight(weightMatrix) {
+      const n = weightMatrix.length;
+      if (n === 0) return [];
+      const m = weightMatrix[0].length;
+      if (m === 0) return [];
+
+      const size = Math.max(n, m);
+      let maxVal = -Infinity;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < m; j++) {
+          if (weightMatrix[i][j] > maxVal) maxVal = weightMatrix[i][j];
+        }
+      }
+      if (!isFinite(maxVal)) maxVal = 0;
+
+      // Build square cost matrix for minimization: cost = maxVal - weight
+      // Dummy entries get cost = maxVal (weight = 0)
+      const cost = Array.from({ length: size + 1 }, () => Array(size + 1).fill(maxVal));
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < m; j++) {
+          cost[i + 1][j + 1] = maxVal - weightMatrix[i][j];
+        }
+      }
+
+      const u = Array(size + 1).fill(0);
+      const v = Array(size + 1).fill(0);
+      const p = Array(size + 1).fill(0);
+      const way = Array(size + 1).fill(0);
+
+      for (let i = 1; i <= size; i++) {
+        p[0] = i;
+        let j0 = 0;
+        const minv = Array(size + 1).fill(Infinity);
+        const used = Array(size + 1).fill(false);
+        do {
+          used[j0] = true;
+          const i0 = p[j0];
+          let delta = Infinity;
+          let j1 = 0;
+          for (let j = 1; j <= size; j++) {
+            if (!used[j]) {
+              const cur = cost[i0][j] - u[i0] - v[j];
+              if (cur < minv[j]) {
+                minv[j] = cur;
+                way[j] = j0;
+              }
+              if (minv[j] < delta) {
+                delta = minv[j];
+                j1 = j;
+              }
+            }
+          }
+          for (let j = 0; j <= size; j++) {
+            if (used[j]) {
+              u[p[j]] += delta;
+              v[j] -= delta;
+            } else {
+              minv[j] -= delta;
+            }
+          }
+          j0 = j1;
+        } while (p[j0] !== 0);
+
+        do {
+          const j1 = way[j0];
+          p[j0] = p[j1];
+          j0 = j1;
+        } while (j0 !== 0);
+      }
+
+      // Extract assignment: col -> row (0-indexed)
+      const colToRow = Array(m).fill(-1);
+      for (let j = 1; j <= m; j++) {
+        if (p[j] >= 1 && p[j] <= n) {
+          colToRow[j - 1] = p[j] - 1;
+        }
+      }
+      return colToRow;
+    }
+
+    function parseFootScore(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const num = Number(val);
+      if (!isNaN(num)) return num;
+      const s = String(val).toLowerCase();
+      if (s.includes('very strong') || s.includes('nagyon')) return 20;
+      if (s.includes('strong') || s.includes('erős')) return 15;
+      if (s.includes('reasonable') || s.includes('elfogad')) return 12;
+      if (s.includes('fairly')) return 10;
+      return 5;
+    }
+
+    function runAutoArrange() {
+      if (state.players.length === 0) {
+        showToast('Nincs betöltött játékos a rendezéshez!', 'warning');
+        return;
+      }
+
+      // Save previous pitch for Undo
+      uiState.previousPitch = JSON.parse(JSON.stringify(state.pitch));
+      document.getElementById('btnUndo').disabled = false;
+
+      const mode = document.getElementById('autoModeSelect').value; // 'balanced' | 'natural_only' | 'rating_only'
+      const newPitch = createEmptyPitch();
+
+      // 11 slots per tier
+      const tierSlots = [
+        { posId: 'GK',  roleKey: 'GK',   colOffset: 0 },
+        { posId: 'DC',  roleKey: 'DC',   colOffset: 0 },
+        { posId: 'DC',  roleKey: 'DC',   colOffset: 1 },
+        { posId: 'DC',  roleKey: 'DC',   colOffset: 2 },
+        { posId: 'WBL', roleKey: 'WB',   colOffset: 0 },
+        { posId: 'WBR', roleKey: 'WB',   colOffset: 0 },
+        { posId: 'MC',  roleKey: 'MC',   colOffset: 0 },
+        { posId: 'MC',  roleKey: 'MC',   colOffset: 1 },
+        { posId: 'AML', roleKey: 'AMRL', colOffset: 0 },
+        { posId: 'AMR', roleKey: 'AMRL', colOffset: 0 },
+        { posId: 'AMC', roleKey: 'AMC',  colOffset: 0 },
+      ];
+
+      let remaining = [...state.players];
+      const FORBIDDEN = -10000;
+
+      for (let tier = 0; tier < 3; tier++) {
+        if (remaining.length === 0) break;
+
+        const weights = remaining.map(p => {
+          const isGK = isNaturalAtPitchPos(p, 'GK');
+          return tierSlots.map(slot => {
+            const isNat = isNaturalAtPitchPos(p, slot.posId);
+            const rating = Number(p.ratings[slot.roleKey]) || 0;
+
+            // Goalkeepers only go to GK, non-GKs avoid GK unless forced
+            if (isGK && slot.posId !== 'GK') return FORBIDDEN;
+            if (!isGK && slot.posId === 'GK') return FORBIDDEN;
+
+            if (mode === 'natural_only') {
+              if (!isNat) return FORBIDDEN;
+              let score = rating;
+              if (slot.posId === 'WBL') score += parseFootScore(p.leftFoot) * 0.05;
+              if (slot.posId === 'WBR') score += parseFootScore(p.rightFoot) * 0.05;
+              return score;
+            }
+
+            if (mode === 'rating_only') {
+              return rating;
+            }
+
+            // 'balanced': Natural + Rating (+25 bonus + mild foot tie-breaker for WB)
+            let score = rating + (isNat ? 25 : 0);
+            if (slot.posId === 'WBL') score += parseFootScore(p.leftFoot) * 0.08;
+            if (slot.posId === 'WBR') score += parseFootScore(p.rightFoot) * 0.08;
+            return score;
+          });
+        });
+
+        const assignment = hungarianMaxWeight(weights);
+        const usedIds = new Set();
+
+        assignment.forEach((playerIdx, slotOrderIdx) => {
+          if (playerIdx === -1) return;
+          const score = weights[playerIdx][slotOrderIdx];
+          if (score <= FORBIDDEN / 2) return; // Leave empty if forbidden
+
+          const player = remaining[playerIdx];
+          const slotDef = tierSlots[slotOrderIdx];
+          const posObj = POSITIONS.find(x => x.id === slotDef.posId);
+          const flatSlotIdx = tier * posObj.cols + slotDef.colOffset;
+
+          newPitch[slotDef.posId][flatSlotIdx] = player.id;
+          usedIds.add(player.id);
+        });
+
+        remaining = remaining.filter(p => !usedIds.has(p.id));
+      }
+
+      state.pitch = newPitch;
+      scheduleSave();
+      renderAll();
+      showToast('Optimális felállás elkészült!', 'success');
+    }
+
+    // =========================================================================
+    // GEMINI API SCREENSHOT PARSER
+    // =========================================================================
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(url, options);
+        if (response.ok) return response;
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === maxRetries) {
+            const errBody = await response.text().catch(() => '');
+            throw new Error(`API hiba (${response.status}): ${errBody || response.statusText}`);
+          }
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        } else {
+          const errBody = await response.text().catch(() => '');
+          throw new Error(`API hiba (${response.status}): ${errBody || response.statusText}`);
+        }
+      }
+    }
+
+    async function processScreenshotFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showError('Kérlek, érvényes képfájlt tölts fel vagy illessz be!');
+        return;
+      }
+
+      hideError();
+      setLoading(true, 'Gemini AI elemzi a képernyőképet...');
+
+      try {
+        const base64Data = await fileToBase64(file);
+        const mimeType = file.type || 'image/png';
+
+        const prompt = `Analyze this Football Manager / Genie Scout squad table screenshot row by row.
+
+CRITICAL FILTERING RULE:
+- IGNORE and SKIP loaned-out players (kölcsönadott játékosok): Skip any row rendered in BLUE text OR whose "Club" column differs from the main/majority club in the table.
+- ONLY include active squad members in standard black text belonging to the main club.
+
+FOR EACH VALID PLAYER ROW, extract:
+- name: Player's full name from the Name column (ignore status badges like Inj/Wnt/Trn).
+- club: Club name from the Club column.
+- positionRaw: Exact raw text from the Position column (e.g., "AM RC", "D/WB RL", "D C, DM", "WB/AM L", "GK").
+- leftFoot: Value from the "Le" column (left foot rating, e.g., number 1-20 or text). If the "Le" column is not present on the screenshot, return null.
+- rightFoot: Value from the "Ri" column (right foot rating, e.g., number 1-20 or text). If the "Ri" column is not present on the screenshot, return null.
+- gk: Exact percentage from the GK column (as a float like 78.13, without %).
+- dc1: Exact percentage from the FIRST "D (C)" column (yellow highlighted).
+- dc2: Exact percentage from the SECOND "D (C)" column (yellow highlighted). (Ignore the 3rd D (C) column!).
+- wb1: Exact percentage from the "WB - Advanc..." column (yellow highlighted).
+- wb2: Exact percentage from the "D (RL)..." column (yellow highlighted).
+- mc: Exact percentage from the "M (C) - Ch..." column (yellow highlighted). (Ignore the DM column!).
+- amrl: Exact percentage from the FIRST "AM (RL)" column (yellow highlighted). (Ignore the second AM column!).
+- amc: Exact percentage from the "AM (C) - Seco..." column (yellow highlighted). (Ignore the last AM column!).
+
+Double-check row alignment so values are never shifted between columns.`;
+
+        const payload = {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType, data: base64Data } },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  name: { type: 'STRING' },
+                  club: { type: 'STRING' },
+                  positionRaw: { type: 'STRING' },
+                  leftFoot: { type: 'STRING', nullable: true },
+                  rightFoot: { type: 'STRING', nullable: true },
+                  gk: { type: 'NUMBER' },
+                  dc1: { type: 'NUMBER' },
+                  dc2: { type: 'NUMBER' },
+                  wb1: { type: 'NUMBER' },
+                  wb2: { type: 'NUMBER' },
+                  mc: { type: 'NUMBER' },
+                  amrl: { type: 'NUMBER' },
+                  amc: { type: 'NUMBER' },
+                },
+                required: ['name', 'positionRaw', 'gk', 'dc1', 'dc2', 'wb1', 'wb2', 'mc', 'amrl', 'amc'],
+              },
+            },
+          },
+        };
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('A Gemini AI nem adott vissza kiolvasható adatot.');
+
+        const extracted = JSON.parse(rawText);
+        if (!Array.isArray(extracted) || extracted.length === 0) {
+          throw new Error('Nem sikerült játékosokat azonosítani a képen.');
+        }
+
+        const parsedPlayers = extracted
+          .filter(item => item && item.name && item.name.trim().length > 0)
+          .map(item => {
+            const ratings = {
+              GK: Number((Number(item.gk) || 0).toFixed(2)),
+              DC: Number((((Number(item.dc1) || 0) + (Number(item.dc2) || 0)) / 2).toFixed(2)),
+              WB: Number((((Number(item.wb1) || 0) + (Number(item.wb2) || 0)) / 2).toFixed(2)),
+              MC: Number((Number(item.mc) || 0).toFixed(2)),
+              AMRL: Number((Number(item.amrl) || 0).toFixed(2)),
+              AMC: Number((Number(item.amc) || 0).toFixed(2)),
+            };
+            const positionRaw = (item.positionRaw || '').trim();
+            const naturalPositions = parseFMPosition(positionRaw);
+            const { bestRole, bestValue } = computeBestRole(positionRaw, ratings);
+
+            return {
+              id: generateId(),
+              name: item.name.trim(),
+              positionRaw,
+              naturalPositions,
+              leftFoot: item.leftFoot && item.leftFoot !== 'null' ? String(item.leftFoot).trim() : null,
+              rightFoot: item.rightFoot && item.rightFoot !== 'null' ? String(item.rightFoot).trim() : null,
+              ratings,
+              bestRole,
+              bestValue,
+            };
+          });
+
+        const appendMode = document.getElementById('chkAppendMode').checked;
+
+        if (appendMode) {
+          let added = 0;
+          let updated = 0;
+          parsedPlayers.forEach(np => {
+            const existing = state.players.find(p => p.name.toLowerCase() === np.name.toLowerCase());
+            if (existing) {
+              existing.positionRaw = np.positionRaw;
+              existing.naturalPositions = np.naturalPositions;
+              if (np.leftFoot !== null) existing.leftFoot = np.leftFoot;
+              if (np.rightFoot !== null) existing.rightFoot = np.rightFoot;
+              existing.ratings = np.ratings;
+              existing.bestRole = np.bestRole;
+              existing.bestValue = np.bestValue;
+              updated++;
+            } else {
+              state.players.push(np);
+              added++;
+            }
+          });
+          showToast(`+${added} új, ${updated} frissített játékos!`, 'success');
+          updateScanBadge(`+${added} / ~${updated}`);
+        } else {
+          state.players = parsedPlayers;
+          state.pitch = createEmptyPitch();
+          showToast(`${parsedPlayers.length} játékos sikeresen beolvasva!`, 'success');
+          updateScanBadge(`${parsedPlayers.length} játékos`);
+        }
+
+        scheduleSave();
+        renderAll();
+      } catch (err) {
+        console.error('Képfeldolgozási hiba:', err);
+        showError(`Hiba a feldolgozás során: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('Nem sikerült beolvasni a képfájlt.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function generateId() {
+      return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getPlayerById(id) {
+      return state.players.find(p => p.id === id) || null;
+    }
+
+    function getPlayerAssignmentCount(playerId) {
+      let count = 0;
+      for (const posId in state.pitch) {
+        for (const id of state.pitch[posId]) {
+          if (id === playerId) count++;
+        }
+      }
+      return count;
+    }
+
+    function formatPct(val) {
+      return (Number(val) || 0).toFixed(2).replace('.', ',') + '%';
+    }
+
+    function getFootBadgeClass(val) {
+      const score = parseFootScore(val);
+      if (score >= 15) return 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35';
+      if (score >= 10) return 'text-amber-300 bg-amber-500/15 border-amber-500/35';
+      return 'text-slate-400 bg-slate-800 border-slate-700';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setLoading(isLoading, text = 'Gemini AI elemzi a táblázatot...') {
+      document.getElementById('loadingStatusText').textContent = text;
+      document.getElementById('dropZoneIdle').classList.toggle('hidden', isLoading);
+      document.getElementById('dropZoneLoading').classList.toggle('hidden', !isLoading);
+    }
+
+    function updateScanBadge(text) {
+      const badge = document.getElementById('scanResultBadge');
+      badge.textContent = text;
+      badge.classList.remove('hidden');
+    }
+
+    function showError(msg) {
+      document.getElementById('errorText').textContent = msg;
+      document.getElementById('errorBox').classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+      };
+      toast.className = `toast-anim pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl max-w-xs ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // RENDERING: FILTER BAR & SIDEBAR PLAYER LIST
+    // =========================================================================
+    function renderFilterBar() {
+      const bar = document.getElementById('posFilterBar');
+      bar.innerHTML = '';
+      FILTER_OPTIONS.forEach(opt => {
+        const active = uiState.posFilter === opt;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt === 'ALL' ? 'Mind' : opt;
+        btn.className = `px-2 py-0.5 text-[10px] font-bold rounded-md border transition ${
+          active
+            ? 'bg-emerald-600 text-white border-emerald-500'
+            : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-600 hover:text-slate-200'
+        }`;
+        btn.addEventListener('click', () => {
+          uiState.posFilter = opt;
+          renderFilterBar();
+          renderPlayerList();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderPlayerList() {
+      const container = document.getElementById('playerListContainer');
+      document.getElementById('sidebarCountBadge').textContent = `(${state.players.length})`;
+
+      if (state.players.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center px-4 py-10 text-slate-400 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <p class="text-xs font-semibold text-slate-300">Üres a keret</p>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Tölts fel egy képernyőképet fent, vagy nyomj <span class="text-slate-300 font-mono">Ctrl+V</span>-t! A kölcsönadott játékosokat a rendszer automatikusan kihagyja.
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const query = uiState.search.trim().toLowerCase();
+      let filtered = state.players.filter(p => {
+        if (query && !p.name.toLowerCase().includes(query) && !(p.positionRaw || '').toLowerCase().includes(query)) {
+          return false;
+        }
+        if (uiState.posFilter !== 'ALL' && !isNaturalAtPitchPos(p, uiState.posFilter)) {
+          return false;
+        }
+        if (uiState.unplacedOnly && getPlayerAssignmentCount(p.id) > 0) {
+          return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (uiState.sort === 'name') return a.name.localeCompare(b.name, 'hu');
+        if (uiState.sort === 'best') return b.bestValue - a.bestValue;
+        return (b.ratings[uiState.sort] || 0) - (a.ratings[uiState.sort] || 0);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Nincs a szűrésnek megfelelő játékos.</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach(player => {
+        const count = getPlayerAssignmentCount(player.id);
+        const countBadgeClass =
+          count === 0
+            ? 'bg-slate-900 text-slate-500 border-slate-700'
+            : count === 1
+            ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+            : 'bg-purple-500/20 text-purple-300 border-purple-500/40';
+
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-slate-800/75 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 p-2.5 transition cursor-grab active:cursor-grabbing select-none space-y-2';
+        card.draggable = true;
+
+        card.addEventListener('dragstart', e => {
+          uiState.dragPayload = { source: 'sidebar', playerId: player.id };
+          e.dataTransfer.setData('text/plain', JSON.stringify(uiState.dragPayload));
+          e.dataTransfer.effectAllowed = 'copy';
+          card.classList.add('dragging-source');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging-source');
+          uiState.dragPayload = null;
+          clearDragHighlights();
+        });
+
+        const natChips = (player.naturalPositions || [])
+          .map(np => `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">${escapeHtml(np)}</span>`)
+          .join('');
+
+        const footHtml =
+          player.leftFoot !== null || player.rightFoot !== null
+            ? `<div class="flex items-center gap-1 shrink-0">
+                <span class="text-[9px] font-bold px-1 py-0.5 rounded border ${getFootBadgeClass(player.leftFoot)}" title="Bal láb (Le)">B:${escapeHtml(player.leftFoot ?? '—')}</span>
+                <span class="text-[9px] font-bold px-1 py-0.5 rounded border ${getFootBadgeClass(player.rightFoot)}" title="Jobb láb (Ri)">J:${escapeHtml(player.rightFoot ?? '—')}</span>
+               </div>`
+            : '';
+
+        const ratingsGrid = ['GK', 'DC', 'WB', 'MC', 'AMRL', 'AMC']
+          .map(rk => {
+            const isNat = isNaturalForRoleKey(player, rk);
+            const cellClass = isNat
+              ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
+              : 'bg-slate-900/80 border-slate-700/60 text-slate-400';
+            const valClass = isNat ? 'text-emerald-300 font-extrabold' : 'text-slate-300 font-semibold';
+            return `
+              <div class="flex items-center justify-between px-1.5 py-0.5 rounded border text-[10px] ${cellClass}">
+                <span class="font-medium opacity-85">${ROLE_LABELS[rk]}</span>
+                <span class="${valClass}">${formatPct(player.ratings[rk])}</span>
+              </div>
+            `;
+          })
+          .join('');
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-white truncate" title="${escapeHtml(player.name)}">${escapeHtml(player.name)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded border ${countBadgeClass}" title="Ennyi helyen szerepel a pályán">${count}×</span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap mt-1">
+                ${natChips || `<span class="text-[9px] text-slate-500">${escapeHtml(player.positionRaw || 'Nincs poszt')}</span>`}
+                ${player.positionRaw ? `<span class="text-[9px] text-slate-500 ml-0.5">(${escapeHtml(player.positionRaw)})</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${footHtml}
+              <button type="button" class="btn-edit p-1 rounded-md text-slate-400 hover:text-sky-300 hover:bg-slate-700 transition" title="Szerkesztés">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 14.536a2 2 0 01-.878.513L8 16l.951-3.658a2 2 0 01.513-.878z" />
+                </svg>
+              </button>
+              <button type="button" class="btn-delete p-1 rounded-md text-slate-400 hover:text-rose-400 hover:bg-slate-700 transition" title="Törlés">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1">
+            ${ratingsGrid}
+          </div>
+        `;
+
+        card.querySelector('.btn-edit').addEventListener('click', e => {
+          e.stopPropagation();
+          openPlayerModal(player);
+        });
+
+        card.querySelector('.btn-delete').addEventListener('click', e => {
+          e.stopPropagation();
+          openConfirmModal(
+            'Játékos törlése',
+            `Biztosan törlöd ${player.name} adatait a keretből és a pályáról is?`,
+            () => {
+              state.players = state.players.filter(p => p.id !== player.id);
+              for (const posId in state.pitch) {
+                state.pitch[posId] = state.pitch[posId].map(id => (id === player.id ? null : id));
+              }
+              scheduleSave();
+              renderAll();
+              showToast(`${player.name} törölve.`, 'info');
+            }
+          );
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // RENDERING: TACTICAL PITCH (3-4-2-1 Unified DC & MC boxes)
+    // =========================================================================
+    function renderPitch() {
+      POSITIONS.forEach(pos => {
+        const wrapper = document.querySelector(`[data-pos-container="${pos.id}"]`);
+        if (!wrapper) return;
+
+        const slots = state.pitch[pos.id];
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 shadow-lg overflow-hidden transition-all';
+        card.dataset.posId = pos.id;
+
+        // Drop onto card auto-fills first empty slot
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          card.classList.add('drag-over-card');
+        });
+        card.addEventListener('dragleave', e => {
+          if (!card.contains(e.relatedTarget)) card.classList.remove('drag-over-card');
+        });
+        card.addEventListener('drop', e => {
+          e.preventDefault();
+          card.classList.remove('drag-over-card');
+          if (e.target.closest('[data-slot-idx]')) return;
+          const payload = parseDragData(e);
+          if (!payload) return;
+          const firstEmpty = state.pitch[pos.id].findIndex(id => id === null);
+          handleDropOnSlot(payload, pos.id, firstEmpty !== -1 ? firstEmpty : pos.slots - 1);
+        });
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'px-2.5 py-1.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-1.5';
+        header.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">${pos.label}</span>
+            <span class="text-[11px] font-semibold text-slate-200 truncate">${pos.fullName}</span>
+          </div>
+          <span class="text-[9px] uppercase tracking-wider text-slate-500 font-semibold shrink-0">${ROLE_LABELS[pos.roleKey]}</span>
+        `;
+        card.appendChild(header);
+
+        // Slots grid (1 col, 2 cols for MC, 3 cols for DC)
+        const gridColsClass = pos.cols === 3 ? 'grid-cols-1 sm:grid-cols-3' : pos.cols === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1';
+        const slotsWrap = document.createElement('div');
+        slotsWrap.className = `p-1.5 grid ${gridColsClass} gap-1`;
+
+        slots.forEach((playerId, slotIdx) => {
+          const tierIdx = Math.floor(slotIdx / pos.cols); // 0=Kezdő, 1=Csere, 2=Tartalék
+          const colNum = (slotIdx % pos.cols) + 1;
+          const slotLabel = pos.cols > 1 ? `${TIER_NAMES[tierIdx]} ${colNum}` : TIER_NAMES[tierIdx];
+          const player = playerId ? getPlayerById(playerId) : null;
+
+          const slotEl = document.createElement('div');
+          slotEl.dataset.slotIdx = slotIdx;
+
+          slotEl.addEventListener('dragover', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            slotEl.classList.add('drag-over-slot');
+            card.classList.add('drag-over-card');
+          });
+          slotEl.addEventListener('dragleave', () => slotEl.classList.remove('drag-over-slot'));
+          slotEl.addEventListener('drop', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            slotEl.classList.remove('drag-over-slot');
+            card.classList.remove('drag-over-card');
+            const payload = parseDragData(e);
+            if (payload) handleDropOnSlot(payload, pos.id, slotIdx);
+          });
+
+          const tierBadgeColors = [
+            'bg-emerald-500/25 text-emerald-300 border-emerald-500/40',
+            'bg-sky-500/20 text-sky-300 border-sky-500/35',
+            'bg-slate-700/70 text-slate-300 border-slate-600/50',
+          ];
+
+          if (player) {
+            const isNat = isNaturalAtPitchPos(player, pos.id);
+            const val = state.displayMode === 'role' ? player.ratings[pos.roleKey] : player.bestValue;
+            const slotBorderClass = isNat
+              ? 'bg-emerald-950/55 hover:bg-emerald-950/75 border-emerald-500/60'
+              : 'bg-slate-800/90 hover:bg-slate-800 border-amber-500/45';
+            const valColorClass = isNat ? 'text-emerald-300' : 'text-amber-300';
+            const footMini =
+              player.leftFoot !== null || player.rightFoot !== null
+                ? `<span class="text-[9px] text-slate-400 font-mono shrink-0" title="Bal / Jobb láb">${escapeHtml(player.leftFoot ?? '-')}/${escapeHtml(player.rightFoot ?? '-')}</span>`
+                : '';
+
+            slotEl.className = `flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border transition cursor-grab active:cursor-grabbing select-none ${slotBorderClass}`;
+            slotEl.draggable = true;
+
+            slotEl.addEventListener('dragstart', e => {
+              uiState.dragPayload = { source: 'pitch', posId: pos.id, slotIdx, playerId: player.id };
+              e.dataTransfer.setData('text/plain', JSON.stringify(uiState.dragPayload));
+              e.dataTransfer.effectAllowed = 'move';
+              slotEl.classList.add('dragging-source');
+            });
+            slotEl.addEventListener('dragend', () => {
+              slotEl.classList.remove('dragging-source');
+              uiState.dragPayload = null;
+              clearDragHighlights();
+            });
+
+            slotEl.innerHTML = `
+              <div class="flex items-center gap-1 min-w-0 flex-1">
+                <span class="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center border shrink-0 ${tierBadgeColors[tierIdx]}" title="${slotLabel}">${tierIdx + 1}</span>
+                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isNat ? 'bg-emerald-400 shadow-[0_0_5px_#34d399]' : 'bg-amber-400'}" title="${isNat ? 'Otthonos ezen a poszton' : 'Nem otthonos ezen a poszton'}"></span>
+                <span class="text-[11px] font-semibold text-slate-100 truncate" title="${escapeHtml(player.name)} · ${isNat ? 'Otthonos' : 'Nem otthonos'}">${escapeHtml(player.name)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${footMini}
+                <span class="text-[11px] font-bold ${valColorClass}">${formatPct(val)}</span>
+                <button type="button" class="btn-remove-slot w-4 h-4 rounded flex items-center justify-center text-slate-500 hover:text-rose-300 hover:bg-rose-500/20 transition text-xs leading-none" title="Eltávolítás">&times;</button>
+              </div>
+            `;
+
+            slotEl.querySelector('.btn-remove-slot').addEventListener('click', e => {
+              e.stopPropagation();
+              state.pitch[pos.id][slotIdx] = null;
+              scheduleSave();
+              renderAll();
+            });
+          } else {
+            slotEl.className = 'flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-slate-950/45 hover:bg-slate-800/60 border border-dashed border-slate-700/70 hover:border-slate-500 transition cursor-pointer group/empty';
+            slotEl.title = 'Húzz ide egy játékost, vagy kattints a választáshoz';
+            slotEl.innerHTML = `
+              <div class="flex items-center gap-1.5 text-slate-500 group-hover/empty:text-slate-300 min-w-0">
+                <span class="w-4 h-4 rounded text-[9px] font-semibold flex items-center justify-center bg-slate-900 border border-slate-800 shrink-0">${tierIdx + 1}</span>
+                <span class="text-[10px] font-medium truncate">${slotLabel}</span>
+              </div>
+              <span class="text-xs text-slate-600 group-hover/empty:text-emerald-400 font-bold">+</span>
+            `;
+            slotEl.addEventListener('click', () => openPickerModal(pos, slotIdx, slotLabel));
+          }
+
+          slotsWrap.appendChild(slotEl);
+        });
+
+        card.appendChild(slotsWrap);
+        wrapper.innerHTML = '';
+        wrapper.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // DRAG & DROP LOGIC
+    // =========================================================================
+    function parseDragData(e) {
+      if (uiState.dragPayload) return uiState.dragPayload;
+      try {
+        const text = e.dataTransfer.getData('text/plain');
+        return text ? JSON.parse(text) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearDragHighlights() {
+      document.querySelectorAll('.drag-over-card').forEach(el => el.classList.remove('drag-over-card'));
+      document.querySelectorAll('.drag-over-slot').forEach(el => el.classList.remove('drag-over-slot'));
+    }
+
+    function handleDropOnSlot(payload, targetPosId, targetSlotIdx) {
+      const { source, playerId, posId: srcPosId, slotIdx: srcSlotIdx } = payload;
+      if (!playerId || !getPlayerById(playerId)) return;
+
+      if (source === 'sidebar') {
+        const existingIdx = state.pitch[targetPosId].indexOf(playerId);
+        if (existingIdx !== -1 && existingIdx !== targetSlotIdx) {
+          showToast('Ez a játékos már szerepel ebben a dobozban!', 'warning');
+          return;
+        }
+        state.pitch[targetPosId][targetSlotIdx] = playerId;
+      } else if (source === 'pitch') {
+        if (srcPosId === targetPosId) {
+          if (srcSlotIdx === targetSlotIdx) return;
+          const temp = state.pitch[targetPosId][targetSlotIdx];
+          state.pitch[targetPosId][targetSlotIdx] = playerId;
+          state.pitch[srcPosId][srcSlotIdx] = temp;
+        } else {
+          const existingIdx = state.pitch[targetPosId].indexOf(playerId);
+          if (existingIdx !== -1 && existingIdx !== targetSlotIdx) {
+            showToast('Ez a játékos már szerepel a célpozícióban!', 'warning');
+            return;
+          }
+          const targetExisting = state.pitch[targetPosId][targetSlotIdx];
+          if (targetExisting && state.pitch[srcPosId].includes(targetExisting)) {
+            state.pitch[targetPosId][targetSlotIdx] = playerId;
+            state.pitch[srcPosId][srcSlotIdx] = null;
+          } else {
+            state.pitch[targetPosId][targetSlotIdx] = playerId;
+            state.pitch[srcPosId][srcSlotIdx] = targetExisting;
+          }
+        }
+      }
+
+      scheduleSave();
+      renderAll();
+    }
+
+    // =========================================================================
+    // STATS & HEADER UPDATES
+    // =========================================================================
+    function computeTierAverage(tierIdx) {
+      let sum = 0;
+      let count = 0;
+      POSITIONS.forEach(pos => {
+        const start = tierIdx * pos.cols;
+        const end = start + pos.cols;
+        for (let i = start; i < end; i++) {
+          const pid = state.pitch[pos.id][i];
+          if (pid) {
+            const p = getPlayerById(pid);
+            if (p) {
+              const val = state.displayMode === 'role' ? p.ratings[pos.roleKey] : p.bestValue;
+              sum += val;
+              count++;
+            }
+          }
+        }
+      });
+      return { avg: count > 0 ? sum / count : 0, count };
+    }
+
+    function renderStats() {
+      const startStats = computeTierAverage(0);
+      const subStats = computeTierAverage(1);
+
+      const elStart = document.getElementById('statStartingAvg');
+      elStart.textContent = startStats.count > 0 ? `${formatPct(startStats.avg)} (${startStats.count}/11)` : '—';
+
+      const elSub = document.getElementById('statSubAvg');
+      elSub.textContent = subStats.count > 0 ? `${formatPct(subStats.avg)} (${subStats.count}/11)` : '—';
+
+      const btnRole = document.getElementById('btnModeRole');
+      const btnBest = document.getElementById('btnModeBest');
+      if (state.displayMode === 'role') {
+        btnRole.className = 'px-2 py-1 rounded-md font-semibold transition bg-emerald-600 text-white';
+        btnBest.className = 'px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200';
+      } else {
+        btnBest.className = 'px-2 py-1 rounded-md font-semibold transition bg-emerald-600 text-white';
+        btnRole.className = 'px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200';
+      }
+    }
+
+    function renderAll() {
+      renderFilterBar();
+      renderPlayerList();
+      renderPitch();
+      renderStats();
+    }
+
+    // =========================================================================
+    // MODALS: ADD/EDIT PLAYER, PICKER, CONFIRM
+    // =========================================================================
+    function openPlayerModal(player = null) {
+      const modal = document.getElementById('playerModal');
+      document.getElementById('playerModalTitle').textContent = player ? 'Játékos szerkesztése' : 'Új játékos hozzáadása';
+      document.getElementById('editPlayerId').value = player ? player.id : '';
+      document.getElementById('fName').value = player ? player.name : '';
+      document.getElementById('fPos').value = player ? player.positionRaw : '';
+      document.getElementById('fLeftFoot').value = player && player.leftFoot !== null ? player.leftFoot : '';
+      document.getElementById('fRightFoot').value = player && player.rightFoot !== null ? player.rightFoot : '';
+      document.getElementById('fGK').value = player ? player.ratings.GK : 35.00;
+      document.getElementById('fDC').value = player ? player.ratings.DC : 65.00;
+      document.getElementById('fWB').value = player ? player.ratings.WB : 60.00;
+      document.getElementById('fMC').value = player ? player.ratings.MC : 68.00;
+      document.getElementById('fAMRL').value = player ? player.ratings.AMRL : 62.00;
+      document.getElementById('fAMC').value = player ? player.ratings.AMC : 64.00;
+      modal.classList.remove('hidden');
+      document.getElementById('fName').focus();
+    }
+
+    function openPickerModal(pos, slotIdx, slotLabel) {
+      if (state.players.length === 0) {
+        showToast('Előbb olvass be vagy adj hozzá játékosokat!', 'info');
+        return;
+      }
+      uiState.pickerTarget = { pos, slotIdx };
+      document.getElementById('pickerTitle').textContent = `${pos.label} — ${slotLabel}`;
+      document.getElementById('pickerSubtitle').textContent = `Otthonos játékosok elöl (${ROLE_LABELS[pos.roleKey]})`;
+      document.getElementById('pickerSearch').value = '';
+      renderPickerList();
+      document.getElementById('pickerModal').classList.remove('hidden');
+      document.getElementById('pickerSearch').focus();
+    }
+
+    function renderPickerList() {
+      if (!uiState.pickerTarget) return;
+      const { pos, slotIdx } = uiState.pickerTarget;
+      const q = document.getElementById('pickerSearch').value.trim().toLowerCase();
+      const list = document.getElementById('pickerList');
+
+      const alreadyInBox = new Set(state.pitch[pos.id].filter(Boolean));
+      const candidates = state.players
+        .filter(p => !q || p.name.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const natA = isNaturalAtPitchPos(a, pos.id) ? 1 : 0;
+          const natB = isNaturalAtPitchPos(b, pos.id) ? 1 : 0;
+          if (natA !== natB) return natB - natA;
+          return (b.ratings[pos.roleKey] || 0) - (a.ratings[pos.roleKey] || 0);
+        });
+
+      list.innerHTML = '';
+      candidates.forEach(p => {
+        const isDisabled = alreadyInBox.has(p.id);
+        const isNat = isNaturalAtPitchPos(p, pos.id);
+        const val = p.ratings[pos.roleKey];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isDisabled;
+        btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition text-xs border ${
+          isDisabled
+            ? 'opacity-40 cursor-not-allowed bg-slate-950/40 border-slate-800'
+            : isNat
+            ? 'bg-emerald-950/40 hover:bg-emerald-900/50 border-emerald-500/40 text-slate-100'
+            : 'bg-slate-800/70 hover:bg-slate-700/80 border-slate-700/70 text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <div class="min-w-0 pr-2">
+            <div class="font-semibold truncate flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full ${isNat ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+              <span>${escapeHtml(p.name)}</span>
+            </div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(p.positionRaw || '—')} ${p.leftFoot || p.rightFoot ? `· B:${p.leftFoot ?? '-'} J:${p.rightFoot ?? '-'}` : ''}</div>
+          </div>
+          <span class="font-bold shrink-0 ${isNat ? 'text-emerald-300' : 'text-amber-300'}">${formatPct(val)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.pitch[pos.id][slotIdx] = p.id;
+          scheduleSave();
+          renderAll();
+          document.getElementById('pickerModal').classList.add('hidden');
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      uiState.confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // JSON EXPORT / IMPORT
+    // =========================================================================
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fm_kerettervezo_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('JSON mentés letöltve!', 'success');
+    }
+
+    function importJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          applyLoadedState(parsed);
+          scheduleSave();
+          renderAll();
+          showToast(`Importálva: ${state.players.length} játékos!`, 'success');
+        } catch (err) {
+          showToast('Hibás JSON fájl!', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function initEvents() {
+      // Screenshot Dropzone
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => {
+        if (e.target.files?.[0]) {
+          processScreenshotFile(e.target.files[0]);
+          fileInput.value = '';
+        }
+      });
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('border-emerald-400', 'bg-emerald-950/30');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-emerald-400', 'bg-emerald-950/30');
+      });
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-emerald-400', 'bg-emerald-950/30');
+        if (e.dataTransfer.files?.[0]) processScreenshotFile(e.dataTransfer.files[0]);
+      });
+
+      // Global Ctrl+V Paste
+      window.addEventListener('paste', e => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              e.preventDefault();
+              processScreenshotFile(file);
+              break;
+            }
+          }
+        }
+      });
+
+      document.getElementById('btnCloseError').addEventListener('click', hideError);
+
+      // Search, Sort, Unplaced
+      document.getElementById('searchInput').addEventListener('input', e => {
+        uiState.search = e.target.value;
+        renderPlayerList();
+      });
+      document.getElementById('sortSelect').addEventListener('change', e => {
+        uiState.sort = e.target.value;
+        renderPlayerList();
+      });
+      document.getElementById('chkUnplacedOnly').addEventListener('change', e => {
+        uiState.unplacedOnly = e.target.checked;
+        renderPlayerList();
+      });
+
+      // Display Mode
+      document.getElementById('btnModeRole').addEventListener('click', () => {
+        state.displayMode = 'role';
+        scheduleSave();
+        renderAll();
+      });
+      document.getElementById('btnModeBest').addEventListener('click', () => {
+        state.displayMode = 'best';
+        scheduleSave();
+        renderAll();
+      });
+
+      // Auto-Arrange & Undo
+      document.getElementById('btnAutoArrange').addEventListener('click', runAutoArrange);
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (!uiState.previousPitch) return;
+        state.pitch = uiState.previousPitch;
+        uiState.previousPitch = null;
+        document.getElementById('btnUndo').disabled = true;
+        scheduleSave();
+        renderAll();
+        showToast('Előző felállás visszaállítva.', 'info');
+      });
+
+      // Clear Pitch & Clear Squad
+      document.getElementById('btnClearPitch').addEventListener('click', () => {
+        openConfirmModal('Pálya ürítése', 'Biztosan leveszed az összes játékost a pályáról?', () => {
+          uiState.previousPitch = JSON.parse(JSON.stringify(state.pitch));
+          document.getElementById('btnUndo').disabled = false;
+          state.pitch = createEmptyPitch();
+          scheduleSave();
+          renderAll();
+          showToast('Pálya kiürítve.', 'info');
+        });
+      });
+
+      document.getElementById('btnClearSquad').addEventListener('click', () => {
+        openConfirmModal('Teljes keret törlése', 'Biztosan törlöd az összes játékost és a felállást is?', () => {
+          state.players = [];
+          state.pitch = createEmptyPitch();
+          scheduleSave();
+          renderAll();
+          document.getElementById('scanResultBadge').classList.add('hidden');
+          showToast('Teljes keret törölve.', 'info');
+        });
+      });
+
+      // Confirm Modal
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        uiState.confirmCallback = null;
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (uiState.confirmCallback) uiState.confirmCallback();
+        uiState.confirmCallback = null;
+      });
+
+      // Add/Edit Player Modal
+      document.getElementById('btnManualAdd').addEventListener('click', () => openPlayerModal(null));
+      document.getElementById('btnClosePlayerModal').addEventListener('click', () => document.getElementById('playerModal').classList.add('hidden'));
+      document.getElementById('btnCancelPlayer').addEventListener('click', () => document.getElementById('playerModal').classList.add('hidden'));
+
+      document.getElementById('playerForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const editId = document.getElementById('editPlayerId').value;
+        const name = document.getElementById('fName').value.trim();
+        if (!name) return;
+        const positionRaw = document.getElementById('fPos').value.trim();
+        const leftFootVal = document.getElementById('fLeftFoot').value.trim();
+        const rightFootVal = document.getElementById('fRightFoot').value.trim();
+        const ratings = {
+          GK: Number(parseFloat(document.getElementById('fGK').value || 0).toFixed(2)),
+          DC: Number(parseFloat(document.getElementById('fDC').value || 0).toFixed(2)),
+          WB: Number(parseFloat(document.getElementById('fWB').value || 0).toFixed(2)),
+          MC: Number(parseFloat(document.getElementById('fMC').value || 0).toFixed(2)),
+          AMRL: Number(parseFloat(document.getElementById('fAMRL').value || 0).toFixed(2)),
+          AMC: Number(parseFloat(document.getElementById('fAMC').value || 0).toFixed(2)),
+        };
+        const naturalPositions = parseFMPosition(positionRaw);
+        const { bestRole, bestValue } = computeBestRole(positionRaw, ratings);
+
+        if (editId) {
+          const existing = getPlayerById(editId);
+          if (existing) {
+            existing.name = name;
+            existing.positionRaw = positionRaw;
+            existing.naturalPositions = naturalPositions;
+            existing.leftFoot = leftFootVal || null;
+            existing.rightFoot = rightFootVal || null;
+            existing.ratings = ratings;
+            existing.bestRole = bestRole;
+            existing.bestValue = bestValue;
+          }
+          showToast(`${name} adatai frissítve!`, 'success');
+        } else {
+          state.players.push({
+            id: generateId(),
+            name,
+            positionRaw,
+            naturalPositions,
+            leftFoot: leftFootVal || null,
+            rightFoot: rightFootVal || null,
+            ratings,
+            bestRole,
+            bestValue,
+          });
+          showToast(`${name} hozzáadva a kerethez!`, 'success');
+        }
+
+        scheduleSave();
+        renderAll();
+        document.getElementById('playerModal').classList.add('hidden');
+      });
+
+      // Picker Modal
+      document.getElementById('btnClosePicker').addEventListener('click', () => document.getElementById('pickerModal').classList.add('hidden'));
+      document.getElementById('pickerSearch').addEventListener('input', renderPickerList);
+
+      // JSON Export / Import
+      document.getElementById('btnExportJson').addEventListener('click', exportJson);
+      const jsonInput = document.getElementById('jsonFileInput');
+      document.getElementById('btnImportJson').addEventListener('click', () => jsonInput.click());
+      jsonInput.addEventListener('change', e => {
+        if (e.target.files?.[0]) {
+          importJsonFile(e.target.files[0]);
+          jsonInput.value = '';
+        }
+      });
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      renderAll();
+      initFirebaseAndLoad();
+    });
+  </script>
+</body>
+</html>
