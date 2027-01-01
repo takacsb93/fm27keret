@@ -21,11 +21,13 @@
     };
   </script>
   <style>
+    /* Custom scrollbar for dark tactical UI */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
+    /* Tactical Pitch Surface */
     .pitch-surface {
       background:
         repeating-linear-gradient(
@@ -39,7 +41,7 @@
     }
 
     .drag-over-card {
-      box-shadow: 0 0 0 2px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 0 2px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.35);
       border-color: #38bdf8 !important;
     }
 
@@ -48,17 +50,13 @@
       border-color: #38bdf8 !important;
     }
 
-    .dragging-source {
-      opacity: 0.45;
-    }
+    .dragging-source { opacity: 0.45; }
 
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .toast-anim {
-      animation: fadeSlideUp 0.2s ease-out forwards;
-    }
+    .toast-anim { animation: fadeSlideUp 0.22s ease-out forwards; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -66,10 +64,10 @@
   <!-- MAIN SHELL -->
   <div class="flex flex-col lg:flex-row flex-1 min-h-screen lg:h-screen lg:overflow-hidden">
 
-    <!-- LEFT SIDEBAR: Player Pool & Gemini OCR -->
-    <aside class="w-full lg:w-[390px] xl:w-[415px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col shrink-0 lg:h-screen">
+    <!-- LEFT SIDEBAR: Player Pool & Gemini AI Scanner -->
+    <aside class="w-full lg:w-[375px] xl:w-[400px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col shrink-0 lg:h-screen">
 
-      <!-- Sidebar Top Controls -->
+      <!-- Sidebar Header & Dropzone -->
       <div class="p-3.5 border-b border-slate-800 space-y-2.5 bg-slate-900/95">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -80,26 +78,26 @@
             </div>
             <div>
               <h2 class="text-sm font-bold tracking-tight text-white">Játékoskeret</h2>
-              <p class="text-[11px] text-slate-400">Zöld = otthonos szerepkör</p>
+              <p class="text-[11px] text-slate-400">Húzd a játékosokat a pályára (másolódnak)</p>
             </div>
           </div>
           <button id="btnManualAdd" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-            + Játékos
+            + Kézi hozzáadás
           </button>
         </div>
 
         <!-- Gemini Screenshot Dropzone -->
-        <div id="dropZone" class="relative rounded-xl border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-950/60 hover:bg-emerald-950/20 p-3 transition cursor-pointer text-center">
+        <div id="dropZone" class="relative group rounded-xl border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-950/60 hover:bg-emerald-950/20 p-3 transition cursor-pointer text-center">
           <input type="file" id="fileInput" accept="image/*" class="hidden" />
           <div id="dropZoneIdle" class="space-y-1">
-            <div class="flex items-center justify-center gap-1.5 text-emerald-400">
+            <div class="flex items-center justify-center gap-2 text-emerald-400">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
               <span class="text-xs font-bold text-slate-100">Képernyőkép beolvasása (Gemini AI)</span>
             </div>
             <p class="text-[11px] text-slate-400">
-              Kattints, húzd ide, vagy nyomj <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 border border-slate-700 rounded text-slate-300">Ctrl+V</kbd>-t bárhol!
+              Kattints, húzz ide egy képet, vagy nyomj <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 border border-slate-700 rounded text-slate-300">Ctrl+V</kbd>-t bárhol!
             </p>
           </div>
           <div id="dropZoneLoading" class="hidden py-1 space-y-1.5">
@@ -108,48 +106,35 @@
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
               </svg>
-              <span id="loadingStatusText" class="text-xs font-semibold text-emerald-300">Gemini AI elemzi a képet...</span>
+              <span id="loadingStatusText" class="text-xs font-semibold text-emerald-300">Gemini AI elemzi a táblázatot...</span>
             </div>
-            <p class="text-[10px] text-slate-400">Kölcsönadottak kiszűrése, DC/WB átlagolás, Le/Ri...</p>
+            <p class="text-[10px] text-slate-400">Kölcsönadottak kiszűrése, DC/WB átlagolás, lábasság...</p>
           </div>
         </div>
 
-        <!-- Append Mode & Badge -->
+        <!-- Append Toggle & Status -->
         <div class="flex items-center justify-between gap-2 text-xs">
           <label class="flex items-center gap-2 cursor-pointer select-none text-slate-300 hover:text-white">
             <input type="checkbox" id="chkAppendMode" class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
             <span>Hozzáadás a meglévő kerethez</span>
           </label>
-          <span id="scanResultBadge" class="hidden text-[11px] font-semibold text-emerald-400"></span>
+          <span id="scanResultBadge" class="hidden text-[11px] font-medium text-emerald-400"></span>
         </div>
 
         <!-- Error Box -->
         <div id="errorBox" class="hidden rounded-lg bg-rose-950/75 border border-rose-500/40 p-2.5 text-xs text-rose-200 flex items-start justify-between gap-2">
-          <span id="errorText" class="leading-snug"></span>
-          <button id="btnCloseError" class="text-rose-400 hover:text-rose-200 font-bold px-1">&times;</button>
+          <span id="errorText" class="leading-snug break-words"></span>
+          <button id="btnCloseError" class="text-rose-400 hover:text-rose-200 font-bold px-1 shrink-0">&times;</button>
         </div>
 
-        <!-- Search, Filter & Sort -->
-        <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+        <!-- Search & Filters -->
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
           <div class="relative col-span-2">
             <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
             </svg>
             <input type="text" id="searchInput" placeholder="Keresés név vagy poszt alapján..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:outline-none text-slate-200 placeholder:text-slate-500" />
           </div>
-
-          <select id="posFilterSelect" class="px-2 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:outline-none text-slate-200">
-            <option value="ALL">Összes poszt</option>
-            <option value="GK">Otthonos: GK</option>
-            <option value="DC">Otthonos: DC</option>
-            <option value="WBL">Otthonos: WBL/DL</option>
-            <option value="WBR">Otthonos: WBR/DR</option>
-            <option value="MC">Otthonos: MC</option>
-            <option value="AML">Otthonos: AML</option>
-            <option value="AMR">Otthonos: AMR</option>
-            <option value="AMC">Otthonos: AMC</option>
-            <option value="UNPLACED">Csak ki nem osztottak</option>
-          </select>
 
           <select id="sortSelect" class="px-2 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:outline-none text-slate-200">
             <option value="best">Rendezés: Legjobb</option>
@@ -161,138 +146,154 @@
             <option value="AMRL">Rendezés: AM(RL)</option>
             <option value="AMC">Rendezés: AM(C)</option>
           </select>
+
+          <select id="posFilterSelect" class="px-2 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:outline-none text-slate-200">
+            <option value="ALL">Poszt: Összes</option>
+            <option value="UNPLACED">Csak ki nem osztott</option>
+            <option value="GK">Otthonos: GK</option>
+            <option value="DC">Otthonos: DC</option>
+            <option value="WBL">Otthonos: WBL/DL</option>
+            <option value="WBR">Otthonos: WBR/DR</option>
+            <option value="MC">Otthonos: MC</option>
+            <option value="AML">Otthonos: AML</option>
+            <option value="AMC">Otthonos: AMC</option>
+            <option value="AMR">Otthonos: AMR</option>
+          </select>
         </div>
       </div>
 
-      <!-- Player List -->
+      <!-- Player Pool List -->
       <div id="playerListContainer" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
 
       <!-- Sidebar Footer -->
-      <div class="p-2.5 border-t border-slate-800 bg-slate-900/95 flex items-center gap-2">
-        <button id="btnClearPitch" class="flex-1 py-1.5 px-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-          Tábla ürítése
-        </button>
-        <button id="btnClearSquad" class="flex-1 py-1.5 px-2 text-xs font-medium rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition">
+      <div class="p-2.5 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">Betöltve: <strong id="sidebarCount" class="text-slate-200">0</strong> fő</span>
+        <button id="btnClearSquad" class="py-1.5 px-3 text-xs font-medium rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition">
           Keret törlése
         </button>
       </div>
     </aside>
 
-    <!-- MAIN PANEL: Top Bar & Tactical Pitch -->
+    <!-- MAIN PANEL: Header & Tactical Pitch -->
     <main class="flex-1 flex flex-col min-w-0 bg-slate-950 lg:h-screen lg:overflow-hidden">
 
-      <!-- TOP HEADER BAR -->
-      <header class="px-3.5 py-2.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-        <!-- Brand & Stats -->
-        <div class="flex flex-wrap items-center gap-2.5">
+      <!-- TOP HEADER -->
+      <header class="px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <!-- Brand & Live Wave Averages -->
+        <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-2">
             <span class="inline-flex w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">FM Kerettervező</h1>
-            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-semibold">3-4-2-1</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700 font-semibold">3-4-2-1</span>
           </div>
 
-          <div class="flex items-center gap-2.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1 text-xs">
-            <div>
-              <span class="text-[10px] text-slate-400 uppercase font-semibold mr-1">Kezdő XI:</span>
-              <span id="statStartingAvg" class="font-bold text-emerald-400">—</span>
+          <!-- Wave Averages -->
+          <div class="flex items-center gap-2.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1 text-[11px]">
+            <div class="flex items-center gap-1" title="Kezdő XI átlag">
+              <span class="text-slate-400 font-medium">Kezdő:</span>
+              <span id="avgWave0" class="font-bold text-emerald-400">—</span>
             </div>
-            <div class="w-px h-4 bg-slate-800"></div>
-            <div>
-              <span class="text-[10px] text-slate-400 uppercase font-semibold mr-1">Keret:</span>
-              <span id="statPlayerCount" class="font-bold text-slate-100">0</span>
+            <span class="text-slate-700">|</span>
+            <div class="flex items-center gap-1" title="Csere XI átlag">
+              <span class="text-slate-400 font-medium">Csere:</span>
+              <span id="avgWave1" class="font-bold text-sky-400">—</span>
+            </div>
+            <span class="text-slate-700">|</span>
+            <div class="flex items-center gap-1" title="Tartalék XI átlag">
+              <span class="text-slate-400 font-medium">Tartalék:</span>
+              <span id="avgWave2" class="font-bold text-slate-300">—</span>
             </div>
           </div>
         </div>
 
-        <!-- Action Controls: Auto-Arrange, Display Mode, JSON, API Key -->
-        <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Right Controls: Display Mode, Auto-Arrange, Export/Import, API Key -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Display Mode Toggle -->
+          <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-[11px]">
+            <button id="btnModeRole" class="px-2 py-1 rounded-md font-semibold transition bg-emerald-600 text-white">Poszt értéke</button>
+            <button id="btnModeBest" class="px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200">Legjobb értéke</button>
+          </div>
 
-          <!-- Auto Arrange Group -->
-          <div class="flex items-center bg-slate-950/80 border border-slate-800 rounded-lg p-0.5 gap-1">
-            <select id="autoArrangeMode" class="bg-transparent text-[11px] text-slate-200 px-1.5 py-1 focus:outline-none cursor-pointer" title="Auto-rendezés módja">
-              <option value="natural_value" class="bg-slate-900">Otthonos + Érték</option>
-              <option value="natural_only" class="bg-slate-900">Csak otthonos</option>
-              <option value="value_only" class="bg-slate-900">Csak érték</option>
+          <!-- Auto-Arrange Controls -->
+          <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
+            <select id="autoModeSelect" class="bg-transparent text-[11px] text-slate-200 px-1.5 py-1 focus:outline-none cursor-pointer">
+              <option value="balanced" class="bg-slate-900">Otthonos + Érték</option>
+              <option value="strict" class="bg-slate-900">Csak otthonos posztok</option>
+              <option value="rating" class="bg-slate-900">Csak legmagasabb érték</option>
             </select>
-            <button id="btnAutoArrange" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1" title="Legjobb 33 fős felállás kiszámítása Magyar-módszerrel">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              <span>Auto-rendezés</span>
+            <button id="btnAutoArrange" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1" title="Automatikus elrendezés Magyar-módszerrel">
+              <span>⚡ Auto-rendezés</span>
             </button>
-            <button id="btnUndoArrange" disabled class="px-2 py-1 text-[11px] font-semibold rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 transition" title="Előző felállás visszaállítása">
-              Visszavonás
+            <button id="btnUndo" disabled class="px-2 py-1 text-[11px] font-semibold rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 transition" title="Utolsó auto-rendezés visszavonása">
+              ↩ Visszavonás
             </button>
           </div>
 
-          <!-- Value Display Mode Toggle -->
-          <div class="flex items-center bg-slate-950/80 border border-slate-800 rounded-lg p-0.5 text-[11px]">
-            <button id="btnModeRole" class="px-2 py-1 rounded-md font-semibold transition bg-sky-600 text-white">Pozíció</button>
-            <button id="btnModeBest" class="px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200">Legjobb</button>
-          </div>
-
-          <!-- Export / Import JSON -->
+          <!-- Pitch Clear & JSON Export/Import -->
           <div class="flex items-center gap-1">
-            <button id="btnExportJson" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Keret és felállás mentése JSON fájlba (API kulcs nélkül)">
+            <button id="btnClearPitch" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Taktikai tábla ürítése">
+              Tábla törlése
+            </button>
+            <button id="btnExportJson" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Keret és tábla mentése JSON fájlba (API kulcs nélkül)">
               Export JSON
             </button>
-            <button id="btnImportJson" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Korábbi mentés betöltése JSON fájlból">
+            <button id="btnImportJson" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Korábbi JSON mentés betöltése">
               Import JSON
             </button>
-            <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+            <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" />
           </div>
 
-          <!-- API Key Button -->
-          <button id="btnApiSettings" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition flex items-center gap-1.5" title="Gemini API kulcs beállítása">
-            <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-rose-500"></span>
-            <span>API Kulcs</span>
+          <!-- API Key Button with Live Status Indicator -->
+          <button id="btnApiKey" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition flex items-center gap-1.5" title="Gemini API kulcs és modell beállítása">
+            <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="apiStatusLabel">API Kulcs</span>
           </button>
         </div>
       </header>
 
       <!-- TACTICAL PITCH AREA -->
       <div class="flex-1 overflow-y-auto p-3 sm:p-4 flex items-stretch justify-center">
-        <div class="relative w-full max-w-6xl min-h-[760px] lg:min-h-0 lg:h-full rounded-2xl pitch-surface border-2 border-emerald-900/80 shadow-2xl overflow-hidden flex flex-col justify-between p-3 sm:p-4">
+        <div class="relative w-full max-w-6xl min-h-[760px] lg:min-h-0 rounded-2xl pitch-surface border-2 border-emerald-900/80 shadow-2xl overflow-hidden flex flex-col justify-between p-3 sm:p-4">
 
           <!-- Pitch Markings SVG -->
-          <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-25" preserveAspectRatio="none" viewBox="0 0 1000 760">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-20" preserveAspectRatio="none" viewBox="0 0 1000 760">
             <rect x="20" y="18" width="960" height="724" fill="none" stroke="white" stroke-width="3" rx="4" />
             <line x1="20" y1="380" x2="980" y2="380" stroke="white" stroke-width="2.5" />
-            <circle cx="500" cy="380" r="80" fill="none" stroke="white" stroke-width="2.5" />
+            <circle cx="500" cy="380" r="82" fill="none" stroke="white" stroke-width="2.5" />
             <circle cx="500" cy="380" r="4" fill="white" />
-            <rect x="290" y="18" width="420" height="118" fill="none" stroke="white" stroke-width="2.5" />
+            <rect x="290" y="18" width="420" height="120" fill="none" stroke="white" stroke-width="2.5" />
             <rect x="395" y="18" width="210" height="46" fill="none" stroke="white" stroke-width="2" />
-            <path d="M 435 136 A 75 75 0 0 0 565 136" fill="none" stroke="white" stroke-width="2" />
-            <rect x="290" y="624" width="420" height="118" fill="none" stroke="white" stroke-width="2.5" />
+            <path d="M 435 138 A 75 75 0 0 0 565 138" fill="none" stroke="white" stroke-width="2" />
+            <rect x="290" y="622" width="420" height="120" fill="none" stroke="white" stroke-width="2.5" />
             <rect x="395" y="696" width="210" height="46" fill="none" stroke="white" stroke-width="2" />
-            <path d="M 435 624 A 75 75 0 0 1 565 624" fill="none" stroke="white" stroke-width="2" />
+            <path d="M 435 622 A 75 75 0 0 1 565 622" fill="none" stroke="white" stroke-width="2" />
           </svg>
 
-          <!-- FORMATION ROWS (33 slots total) -->
-          <div id="pitchGrid" class="relative z-10 flex flex-col justify-between flex-1 gap-3">
+          <!-- FORMATION ROWS (33 SLOTS TOTAL) -->
+          <div class="relative z-10 flex flex-col justify-between flex-1 gap-3">
 
-            <!-- ROW 1: Attacking Row (AML 3, AMC 3, AMR 3) -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start max-w-5xl mx-auto w-full">
-              <div data-box-container="AML"></div>
-              <div data-box-container="AMC" class="md:mt-3"></div>
-              <div data-box-container="AMR"></div>
+            <!-- ROW 1: Attack (AML:3, AMC:3, AMR:3) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start max-w-4xl mx-auto w-full">
+              <div data-box="AML"></div>
+              <div data-box="AMC" class="md:mt-3"></div>
+              <div data-box="AMR"></div>
             </div>
 
-            <!-- ROW 2: Wingbacks & Unified Midfield (WBL 3, MC 6, WBR 3) -->
+            <!-- ROW 2: Midfield & Wingbacks (WBL:3, MC:6 unified, WBR:3) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center w-full">
-              <div data-box-container="WBL" class="lg:col-span-3 lg:-mt-2"></div>
-              <div data-box-container="MC" class="lg:col-span-6"></div>
-              <div data-box-container="WBR" class="lg:col-span-3 lg:-mt-2"></div>
+              <div data-box="WBL" class="lg:col-span-3 lg:-mt-2"></div>
+              <div data-box="MC" class="lg:col-span-6"></div>
+              <div data-box="WBR" class="lg:col-span-3 lg:-mt-2"></div>
             </div>
 
-            <!-- ROW 3: Unified Central Defense (DC 9) -->
-            <div class="max-w-4xl mx-auto w-full">
-              <div data-box-container="DC"></div>
+            <!-- ROW 3: Central Defense (DC:9 unified) -->
+            <div class="w-full max-w-5xl mx-auto">
+              <div data-box="DC"></div>
             </div>
 
-            <!-- ROW 4: Goalkeeper (GK 3) -->
-            <div class="max-w-xs mx-auto w-full">
-              <div data-box-container="GK"></div>
+            <!-- ROW 4: Goalkeeper (GK:3) -->
+            <div class="w-full max-w-xs mx-auto">
+              <div data-box="GK"></div>
             </div>
 
           </div>
@@ -301,65 +302,63 @@
     </main>
   </div>
 
-  <!-- MODAL: Gemini API Key Settings -->
+  <!-- MODAL: GEMINI API KEY & DYNAMIC MODEL DISCOVERY -->
   <div id="apiModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <h3 class="text-sm font-bold text-white">Gemini API Kulcs Beállítása</h3>
+          <h3 class="text-sm font-bold text-white">Gemini API Kulcs &amp; Modell beállítás</h3>
         </div>
-        <button id="btnCloseApiModal" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+        <button id="btnCloseApiModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
 
       <div class="p-5 space-y-4">
-        <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 text-[11px] text-slate-300 leading-relaxed space-y-1.5">
-          <p>
-            Az API-kulcs <strong>kizárólag a saját böngésződ</strong> helyi tárhelyében (<code class="text-emerald-300">localStorage</code>) tárolódik. Soha nem kerül be a GitHub forráskódba vagy az exportált JSON fájlba.
-          </p>
-          <p>
-            Nincs még kulcsod? Szerezz ingyeneset itt:
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 underline font-semibold">
-              Google AI Studio (aistudio.google.com/apikey) &rarr;
-            </a>
-          </p>
-        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Az API-kulcsodat <strong class="text-slate-200">kizárólag a saját böngésződ</strong> (<code class="text-emerald-300">localStorage</code>) tárolja, a GitHub repóba és a JSON exportba soha nem kerül bele.
+        </p>
 
+        <!-- API Key Input -->
         <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-300">Gemini API Kulcs</label>
-          <div class="relative">
-            <input type="password" id="inputApiKey" placeholder="AIza..." autocomplete="off" class="w-full pl-3 pr-10 py-2 text-xs font-mono rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
-            <button type="button" id="btnToggleApiVis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white" title="Megjelenítés / Elrejtés">
-              <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
+          <label class="block text-xs font-semibold text-slate-300">Google AI Studio API Kulcs</label>
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input type="password" id="apiKeyInput" autocomplete="off" placeholder="AIzaSy..." class="w-full pl-3 pr-10 py-2 text-xs font-mono rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+              <button type="button" id="btnToggleApiKeyVis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs" title="Mutat / Elrejt">
+                👁
+              </button>
+            </div>
+            <button type="button" id="btnFetchModels" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition shrink-0">
+              Modellek lekérése
             </button>
           </div>
         </div>
 
+        <!-- Model Discovery Dropdown -->
         <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-300">Gemini Modell</label>
-          <select id="selectApiModel" class="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Ajánlott — gyors és pontos)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (Legpontosabb OCR)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash (Alternatív)</option>
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-300">Elérhető Gemini modell</label>
+            <span id="modelFetchStatus" class="text-[11px] text-slate-400"></span>
+          </div>
+          <select id="modelSelect" class="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-slate-100">
+            <option value="">— Előbb add meg a kulcsot és kérd le a modelleket —</option>
           </select>
         </div>
 
-        <!-- Test Result Box -->
-        <div id="apiTestResult" class="hidden rounded-lg p-2.5 text-xs leading-snug border"></div>
+        <!-- Test Feedback Box -->
+        <div id="apiTestFeedback" class="hidden rounded-lg p-3 text-xs leading-relaxed border"></div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <button type="button" id="btnTestApi" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 transition">
+        <!-- Actions -->
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
+          <button type="button" id="btnTestConnection" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 transition">
             Kapcsolat tesztelése
           </button>
           <div class="flex items-center gap-2">
-            <button type="button" id="btnDeleteApi" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition">
+            <button type="button" id="btnClearApiKey" class="px-3 py-2 text-xs font-medium rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition">
               Kulcs törlése
             </button>
-            <button type="button" id="btnSaveApi" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
-              Mentés
+            <button type="button" id="btnSaveApiModal" class="px-4 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              Mentés és bezárás
             </button>
           </div>
         </div>
@@ -367,81 +366,78 @@
     </div>
   </div>
 
-  <!-- MODAL: Manual Player Add / Edit -->
+  <!-- MODAL: MANUAL PLAYER ADD / EDIT -->
   <div id="playerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
         <h3 id="playerModalTitle" class="text-sm font-bold text-white">Játékos hozzáadása</h3>
-        <button id="btnClosePlayerModal" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+        <button id="btnClosePlayerModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <form id="playerForm" class="p-5 space-y-3">
-        <input type="hidden" id="editPlayerId" value="" />
+        <input type="hidden" id="editPlayerId" />
         <div class="grid grid-cols-3 gap-2.5">
           <div class="col-span-2">
             <label class="block text-[11px] font-medium text-slate-400 mb-1">Játékos neve *</label>
-            <input type="text" id="mName" required placeholder="pl. Nagy Ádám" class="w-full px-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="text" id="pName" required placeholder="pl. Nagy Ádám" class="w-full px-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">FM Poszt</label>
-            <input type="text" id="mPos" placeholder="pl. D/WB RL" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="text" id="pPos" placeholder="pl. D/WB RL" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">Bal láb (Le)</label>
-            <input type="text" id="mLeftFoot" placeholder="pl. 15 vagy Strong" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="text" id="pLeftFoot" placeholder="pl. Strong / 15" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">Jobb láb (Ri)</label>
-            <input type="text" id="mRightFoot" placeholder="pl. 20 vagy Very Strong" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="text" id="pRightFoot" placeholder="pl. Very Strong / 20" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">GK (%)</label>
-            <input type="number" step="0.01" min="0" max="100" id="mGK" value="35.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="number" step="0.01" min="0" max="100" id="pGK" value="35.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">DC (%)</label>
-            <input type="number" step="0.01" min="0" max="100" id="mDC" value="65.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="number" step="0.01" min="0" max="100" id="pDC" value="65.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">WB (%)</label>
-            <input type="number" step="0.01" min="0" max="100" id="mWB" value="60.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="number" step="0.01" min="0" max="100" id="pWB" value="60.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">MC (%)</label>
-            <input type="number" step="0.01" min="0" max="100" id="mMC" value="68.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="number" step="0.01" min="0" max="100" id="pMC" value="68.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">AM(RL) (%)</label>
-            <input type="number" step="0.01" min="0" max="100" id="mAMRL" value="62.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="number" step="0.01" min="0" max="100" id="pAMRL" value="62.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-400 mb-1">AM(C) (%)</label>
-            <input type="number" step="0.01" min="0" max="100" id="mAMC" value="64.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
+            <input type="number" step="0.01" min="0" max="100" id="pAMC" value="64.00" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
           </div>
         </div>
-        <div class="pt-2 flex items-center justify-between gap-2">
-          <button type="button" id="btnDeletePlayerInModal" class="hidden px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60">Törlés</button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" id="btnCancelPlayer" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Mégse</button>
-            <button type="submit" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">Mentés</button>
-          </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelPlayerModal" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Mégse</button>
+          <button type="submit" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">Mentés</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: Quick Player Picker -->
-  <div id="pickerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- MODAL: QUICK PICKER (Click empty slot) -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
         <div>
           <h3 id="pickerTitle" class="text-sm font-bold text-white">Játékos választása</h3>
           <p id="pickerSubtitle" class="text-[11px] text-slate-400">Rendezve a pozíció értéke szerint</p>
         </div>
-        <button id="btnClosePicker" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+        <button id="btnClosePicker" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <div class="p-2.5 border-b border-slate-800">
         <input type="text" id="pickerSearch" placeholder="Keresés..." class="w-full px-3 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white" />
@@ -450,42 +446,45 @@
     </div>
   </div>
 
-  <!-- MODAL: Confirm Dialog -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- MODAL: CONFIRMATION DIALOG -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
       <h3 id="confirmTitle" class="text-sm font-bold text-white">Megerősítés</h3>
       <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed"></p>
       <div class="flex justify-end gap-2">
         <button id="btnConfirmCancel" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Mégse</button>
-        <button id="btnConfirmOk" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white">Igen, mehet</button>
+        <button id="btnConfirmOk" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white">Igen</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Container -->
+  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     // =========================================================================
     // CONSTANTS & CONFIGURATION
     // =========================================================================
-    const STATE_STORAGE_KEY = 'fm_planner_state_v2';
-    const API_STORAGE_KEY = 'fm_planner_api_config';
-    const DEFAULT_MODEL = 'gemini-2.5-flash';
+    const STORAGE_KEYS = {
+      STATE: 'fm_kerettervezo_3421_state_v2',
+      API_KEY: 'fm_planner_api_key',
+      MODEL: 'fm_planner_model',
+    };
 
-    // 8 position boxes totaling 33 slots (11 Kezdő, 11 Csere, 11 Tartalék)
-    const PITCH_BOXES = [
-      { id: 'AML', label: 'AML', fullName: 'Bal szélső támadó', roleKey: 'AMRL', cols: 1, slots: 3 },
-      { id: 'AMC', label: 'AMC', fullName: 'Támadó középpályás', roleKey: 'AMC',  cols: 1, slots: 3 },
-      { id: 'AMR', label: 'AMR', fullName: 'Jobb szélső támadó', roleKey: 'AMRL', cols: 1, slots: 3 },
-      { id: 'WBL', label: 'WBL', fullName: 'Bal szélső védő',   roleKey: 'WB',   cols: 1, slots: 3 },
-      { id: 'MC',  label: 'MC',  fullName: 'Középpályások (2×3)', roleKey: 'MC', cols: 2, slots: 6 },
-      { id: 'WBR', label: 'WBR', fullName: 'Jobb szélső védő',  roleKey: 'WB',   cols: 1, slots: 3 },
-      { id: 'DC',  label: 'DC',  fullName: 'Középső védők (3×3)', roleKey: 'DC', cols: 3, slots: 9 },
-      { id: 'GK',  label: 'GK',  fullName: 'Kapus',             roleKey: 'GK',   cols: 1, slots: 3 },
+    // 8 Position Boxes, 33 Slots Total (11 Kezdő, 11 Csere, 11 Tartalék)
+    const BOXES = [
+      { id: 'AML', label: 'AML', fullName: 'Bal szélső támadó',  roleKey: 'AMRL', cols: 1, rows: 3, count: 3 },
+      { id: 'AMC', label: 'AMC', fullName: 'Támadó középpályás', roleKey: 'AMC',  cols: 1, rows: 3, count: 3 },
+      { id: 'AMR', label: 'AMR', fullName: 'Jobb szélső támadó', roleKey: 'AMRL', cols: 1, rows: 3, count: 3 },
+      { id: 'WBL', label: 'WBL', fullName: 'Bal szélső védő',    roleKey: 'WB',   cols: 1, rows: 3, count: 3 },
+      { id: 'MC',  label: 'MC',  fullName: 'Középpályások (2×3)',roleKey: 'MC',   cols: 2, rows: 3, count: 6 },
+      { id: 'WBR', label: 'WBR', fullName: 'Jobb szélső védő',   roleKey: 'WB',   cols: 1, rows: 3, count: 3 },
+      { id: 'DC',  label: 'DC',  fullName: 'Belső védők (3×3)',  roleKey: 'DC',   cols: 3, rows: 3, count: 9 },
+      { id: 'GK',  label: 'GK',  fullName: 'Kapus',              roleKey: 'GK',   cols: 1, rows: 3, count: 3 },
     ];
 
-    const ROLE_KEYS = ['GK', 'DC', 'WB', 'MC', 'AMRL', 'AMC'];
+    const BOX_MAP = Object.fromEntries(BOXES.map(b => [b.id, b]));
+
     const ROLE_LABELS = {
       GK: 'GK',
       DC: 'DC',
@@ -494,170 +493,154 @@
       AMRL: 'AM(RL)',
       AMC: 'AM(C)',
     };
-    const TIER_NAMES = ['Kezdő', 'Csere', 'Tartalék'];
+
+    const WAVE_NAMES = ['Kezdő', 'Csere', 'Tartalék'];
 
     // =========================================================================
     // APPLICATION STATE
     // =========================================================================
     let state = {
       players: [], // { id, name, position, leftFoot, rightFoot, ratings: { GK, DC, WB, MC, AMRL, AMC }, bestRole, bestValue }
-      pitch: createEmptyPitch(),
+      pitch: createEmptyPitch(), // { AML: [null,null,null], MC: [6 nulls], DC: [9 nulls], ... }
       displayMode: 'role', // 'role' | 'best'
-    };
-
-    let apiConfig = {
-      apiKey: '',
-      model: DEFAULT_MODEL,
     };
 
     let uiState = {
       search: '',
-      posFilter: 'ALL',
       sort: 'best',
-      previousPitch: null,
+      posFilter: 'ALL',
+      discoveredModels: [],
+      previousPitch: null, // For Undo after Auto-Arrange
       pickerTarget: null,
       confirmCallback: null,
       dragPayload: null,
+      modelFetchTimer: null,
     };
 
     function createEmptyPitch() {
       const p = {};
-      PITCH_BOXES.forEach(box => {
-        p[box.id] = Array(box.slots).fill(null);
-      });
+      BOXES.forEach(b => { p[b.id] = Array(b.count).fill(null); });
       return p;
     }
 
     // =========================================================================
-    // FM POSITION PARSER & NATURAL ROLE LOGIC
+    // FM POSITION PARSER
     // =========================================================================
-    /**
-     * Parses Football Manager position strings into individual standard positions.
-     * Examples:
-     *   "AM RC" -> ["AMR", "AMC"]
-     *   "D/WB RL" -> ["DR", "DL", "WBR", "WBL"]
-     *   "WB/AM L" -> ["WBL", "AML"]
-     *   "D C, DM" -> ["DC", "DM"]
-     *   "AM RLC, F C" -> ["AMR", "AML", "AMC", "FC"]
-     *   "DM, AM C" -> ["DM", "AMC"]
-     *   "GK" -> ["GK"]
-     */
     function parseFMPosition(posStr) {
+      const result = new Set();
       if (!posStr || typeof posStr !== 'string') return [];
-      const results = new Set();
 
-      // Normalize parentheses and split by comma
-      const cleaned = posStr
-        .toUpperCase()
-        .replace(/[()]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      const clauses = posStr.toUpperCase().replace(/\./g, ' ').split(',');
+      for (let rawClause of clauses) {
+        const clause = rawClause.trim();
+        if (!clause) continue;
 
-      const segments = cleaned.split(',').map(s => s.trim()).filter(Boolean);
-
-      for (const seg of segments) {
-        if (seg === 'GK') {
-          results.add('GK');
+        // Direct standalone tokens
+        if (clause === 'GK') { result.add('GK'); continue; }
+        if (clause === 'DM') { result.add('DM'); continue; }
+        if (clause === 'ST' || clause === 'F C' || clause === 'FC' || clause === 'ST C') {
+          result.add('ST');
           continue;
         }
 
-        // Check if segment ends with side letters (R, L, C combinations like RL, RC, LC, RLC, R, L, C)
-        // Examples: "D/WB RL", "AM RC", "D C", "WB/AM L", "F C", "ST", "DM"
-        const match = seg.match(/^([A-Z/]+?)(?:\s+([RLC]+))?$/);
-        if (!match) {
-          // Fallback: handle compact forms like "AMR", "WBL", "DC", "DM"
-          if (/^(GK|DM|ST|FC|DC|DR|DL|WBR|WBL|MC|MR|ML|AMC|AMR|AML)$/.test(seg)) {
-            results.add(seg);
-          }
-          continue;
-        }
+        // Handle "F/ST", "AM/F C", "D/WB RL", "WB/AM L", "D C", "M/AM RLC"
+        const tokens = clause.split(/\s+/).filter(Boolean);
+        let prefixPart = tokens[0];
+        let sidePart = tokens.slice(1).join('');
 
-        let basePart = match[1];
-        let sidePart = match[2] || '';
-
-        // Handle compact single tokens without space, e.g., "D/WBL" or "AMR" or "DC"
+        // Edge case: e.g. "DC", "DMC", "AML", "WBR", "AMR" without space
         if (!sidePart) {
-          const compactMatch = basePart.match(/^((?:GK|WB|AM|DM|ST|D|M|F|S)(?:\/(?:GK|WB|AM|DM|ST|D|M|F|S))*)([RLC]+)$/);
-          if (compactMatch && !['GK', 'DM', 'ST'].includes(basePart)) {
-            basePart = compactMatch[1];
-            sidePart = compactMatch[2];
+          const compactMatch = prefixPart.match(/^(GK|DM|ST|WB|AM|D|M|F)([RLC]+)?$/);
+          if (compactMatch) {
+            prefixPart = compactMatch[1];
+            sidePart = compactMatch[2] || '';
           }
         }
 
-        const bases = basePart.split('/').filter(Boolean);
-        const sides = sidePart ? sidePart.split('') : [];
+        const prefixes = prefixPart.split('/').filter(Boolean);
+        const sides = sidePart ? sidePart.split('').filter(c => ['R', 'L', 'C'].includes(c)) : [];
 
-        for (const base of bases) {
-          if (base === 'GK' || base === 'DM' || base === 'ST') {
-            results.add(base);
-          } else if (base === 'S' && sides.length === 0) {
-            results.add('ST');
-          } else if (sides.length > 0) {
-            for (const s of sides) {
-              results.add(base + s);
-            }
+        for (const pref of prefixes) {
+          if (pref === 'GK') { result.add('GK'); continue; }
+          if (pref === 'DM') { result.add('DM'); continue; }
+          if (pref === 'ST' || pref === 'F') { result.add('ST'); continue; }
+
+          if (sides.length === 0) {
+            // Default center if no side specified for D, M, AM
+            if (pref === 'D') result.add('DC');
+            else if (pref === 'M') result.add('MC');
+            else if (pref === 'AM') result.add('AMC');
+            else if (pref === 'WB') { result.add('WBL'); result.add('WBR'); }
           } else {
-            // If no side specified (e.g., "F" -> "FC", "D" -> "DC", "M" -> "MC", "AM" -> "AMC")
-            if (base === 'F') results.add('FC');
-            else if (base === 'D') results.add('DC');
-            else if (base === 'M') results.add('MC');
-            else if (base === 'AM') results.add('AMC');
-            else results.add(base);
+            for (const s of sides) {
+              if (pref === 'WB' && s === 'C') continue; // No WBC in FM
+              result.add(pref + s);
+            }
           }
         }
       }
-
-      return Array.from(results);
+      return Array.from(result);
     }
 
-    /**
-     * Checks if a player is natural at a specific pitch box (GK, DC, WBL, WBR, MC, AML, AMR, AMC).
-     */
-    function isNaturalAtBox(player, boxId) {
-      const nat = parseFMPosition(player.position);
+    function isNaturalInBox(player, boxId) {
+      const roles = parseFMPosition(player.position);
       switch (boxId) {
-        case 'GK':  return nat.includes('GK');
-        case 'DC':  return nat.includes('DC');
-        case 'WBL': return nat.includes('WBL') || nat.includes('DL');
-        case 'WBR': return nat.includes('WBR') || nat.includes('DR');
-        case 'MC':  return nat.includes('MC');
-        case 'AML': return nat.includes('AML');
-        case 'AMR': return nat.includes('AMR');
-        case 'AMC': return nat.includes('AMC');
+        case 'GK':  return roles.includes('GK');
+        case 'DC':  return roles.includes('DC');
+        case 'WBL': return roles.includes('WBL') || roles.includes('DL');
+        case 'WBR': return roles.includes('WBR') || roles.includes('DR');
+        case 'MC':  return roles.includes('MC');
+        case 'AML': return roles.includes('AML');
+        case 'AMR': return roles.includes('AMR');
+        case 'AMC': return roles.includes('AMC');
         default:    return false;
       }
     }
 
-    /**
-     * Checks if a player is natural at a general rating role key (for sidebar badges).
-     */
-    function isNaturalAtRoleKey(player, roleKey) {
-      const nat = parseFMPosition(player.position);
-      switch (roleKey) {
-        case 'GK':   return nat.includes('GK');
-        case 'DC':   return nat.includes('DC');
-        case 'WB':   return nat.includes('WBL') || nat.includes('WBR') || nat.includes('DL') || nat.includes('DR');
-        case 'MC':   return nat.includes('MC');
-        case 'AMRL': return nat.includes('AML') || nat.includes('AMR');
-        case 'AMC':  return nat.includes('AMC');
-        default:     return false;
+    function getNaturalSidesForRole(player, roleKey) {
+      const roles = parseFMPosition(player.position);
+      if (roleKey === 'GK') return roles.includes('GK') ? ['GK'] : [];
+      if (roleKey === 'DC') return roles.includes('DC') ? ['C'] : [];
+      if (roleKey === 'MC') return roles.includes('MC') ? ['C'] : [];
+      if (roleKey === 'AMC') return roles.includes('AMC') ? ['C'] : [];
+      if (roleKey === 'WB') {
+        const sides = [];
+        if (roles.includes('WBL') || roles.includes('DL')) sides.push('L');
+        if (roles.includes('WBR') || roles.includes('DR')) sides.push('R');
+        return sides;
       }
+      if (roleKey === 'AMRL') {
+        const sides = [];
+        if (roles.includes('AML')) sides.push('L');
+        if (roles.includes('AMR')) sides.push('R');
+        return sides;
+      }
+      return [];
     }
 
-    /**
-     * Parses foot strength (number 1-20 or text like "Very Strong", "Strong", etc.) to a 0-20 score.
-     */
-    function parseFootScore(footVal) {
-      if (footVal === null || footVal === undefined || footVal === '') return 0;
-      const num = Number(footVal);
-      if (!isNaN(num) && num > 0) return Math.min(20, Math.max(0, num));
-      const s = String(footVal).toLowerCase();
-      if (s.includes('very strong') || s.includes('nagyon erős')) return 20;
-      if (s.includes('strong') || s.includes('erős')) return 16;
-      if (s.includes('reasonable') || s.includes('elfogadható')) return 12;
-      if (s.includes('fairly') || s.includes('közepes')) return 9;
-      if (s.includes('weak') || s.includes('gyenge')) return 5;
-      return 0;
+    function footStrengthScore(footStr) {
+      if (!footStr) return 0;
+      const s = String(footStr).trim().toLowerCase();
+      const num = parseFloat(s);
+      if (!isNaN(num)) return Math.min(20, Math.max(0, num));
+      if (s.includes('very strong') || s.includes('nagyon erős') || s === 'vs') return 20;
+      if (s.includes('strong') || s.includes('erős') || s === 's') return 16;
+      if (s.includes('reasonable') || s.includes('fairly') || s.includes('elfogadható')) return 12;
+      if (s.includes('very weak') || s.includes('nagyon gyenge')) return 4;
+      if (s.includes('weak') || s.includes('gyenge')) return 8;
+      return 10;
+    }
+
+    function formatShortFoot(footStr) {
+      if (!footStr) return '';
+      const s = String(footStr).trim();
+      const lower = s.toLowerCase();
+      if (lower.includes('very strong')) return 'V.Str';
+      if (lower.includes('strong')) return 'Str';
+      if (lower.includes('reasonable') || lower.includes('fairly')) return 'Reas';
+      if (lower.includes('very weak')) return 'V.Wk';
+      if (lower.includes('weak')) return 'Wk';
+      return s.slice(0, 6);
     }
 
     // =========================================================================
@@ -665,24 +648,24 @@
     // =========================================================================
     function saveState() {
       try {
-        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(state));
       } catch (e) {
-        console.warn('Nem sikerült menteni az állapotot:', e);
+        console.warn('localStorage mentési hiba:', e);
       }
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STATE_STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEYS.STATE);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.players)) {
           state.players = parsed.players;
           state.pitch = createEmptyPitch();
           if (parsed.pitch) {
-            PITCH_BOXES.forEach(box => {
-              if (Array.isArray(parsed.pitch[box.id]) && parsed.pitch[box.id].length === box.slots) {
-                state.pitch[box.id] = parsed.pitch[box.id];
+            BOXES.forEach(b => {
+              if (Array.isArray(parsed.pitch[b.id]) && parsed.pitch[b.id].length === b.count) {
+                state.pitch[b.id] = parsed.pitch[b.id];
               }
             });
           }
@@ -691,192 +674,255 @@
           }
         }
       } catch (e) {
-        console.warn('Hiba a mentett állapot betöltésekor:', e);
+        console.warn('localStorage betöltési hiba:', e);
       }
     }
 
-    function loadApiConfig() {
-      try {
-        const raw = localStorage.getItem(API_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed) {
-          apiConfig.apiKey = typeof parsed.apiKey === 'string' ? parsed.apiKey.trim() : '';
-          apiConfig.model = parsed.model || DEFAULT_MODEL;
-        }
-      } catch (e) {
-        console.warn('Hiba az API beállítások betöltésekor:', e);
-      }
+    function getSavedApiKey() {
+      return (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').trim();
     }
 
-    function saveApiConfig() {
-      try {
-        localStorage.setItem(API_STORAGE_KEY, JSON.stringify(apiConfig));
-      } catch (e) {
-        console.warn('Hiba az API beállítások mentésekor:', e);
-      }
-      updateApiStatusIndicator();
+    function getSavedModel() {
+      return (localStorage.getItem(STORAGE_KEYS.MODEL) || '').trim();
     }
 
-    function updateApiStatusIndicator() {
+    // =========================================================================
+    // GEMINI DYNAMIC MODEL DISCOVERY & API SETTINGS
+    // =========================================================================
+    function updateApiHeaderBadge() {
+      const key = getSavedApiKey();
+      const model = getSavedModel();
       const dot = document.getElementById('apiStatusDot');
-      if (apiConfig.apiKey && apiConfig.apiKey.length > 10) {
+      const label = document.getElementById('apiStatusLabel');
+
+      if (key && model) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]';
+        label.textContent = model.replace('gemini-', '');
+      } else if (key) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Modell nincs választva';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = 'API Kulcs';
       }
     }
 
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
-    function generateId() {
-      return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    function scoreDiscoveredModel(modelId) {
+      const id = modelId.toLowerCase();
+      let score = 0;
+      // Version score
+      const verMatch = id.match(/gemini-(\d+(?:\.\d+)?)/);
+      if (verMatch) score += parseFloat(verMatch[1]) * 100;
+      // Prefer flash for fast accurate OCR, then pro
+      if (id.includes('flash') && !id.includes('lite')) score += 40;
+      else if (id.includes('pro')) score += 30;
+      else if (id.includes('flash-lite')) score += 20;
+      // Prefer stable over preview/exp
+      if (!id.includes('preview') && !id.includes('exp') && !id.includes('thinking')) score += 25;
+      if (id.includes('latest')) score += 5;
+      return score;
     }
 
-    function computeBestRole(posStr, ratings) {
-      const nat = parseFMPosition(posStr);
-      if (nat.length === 1 && nat[0] === 'GK') {
-        return { bestRole: 'GK', bestValue: Number(ratings.GK) || 0 };
+    async function fetchAvailableModels(apiKey, silent = false) {
+      const statusEl = document.getElementById('modelFetchStatus');
+      const selectEl = document.getElementById('modelSelect');
+      const feedbackEl = document.getElementById('apiTestFeedback');
+
+      if (!apiKey) {
+        statusEl.textContent = 'Add meg a kulcsot!';
+        selectEl.innerHTML = '<option value="">— Add meg az API kulcsot —</option>';
+        return [];
       }
-      let bestRole = 'DC';
-      let bestValue = -1;
-      for (const key of ROLE_KEYS) {
-        const val = Number(ratings[key]) || 0;
-        if (val > bestValue) {
-          bestValue = val;
-          bestRole = key;
+
+      statusEl.textContent = 'Modellek lekérése...';
+      statusEl.className = 'text-[11px] text-sky-400';
+      if (!silent) feedbackEl.classList.add('hidden');
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url);
+
+        if (!resp.ok) {
+          let errMsg = `HTTP ${resp.status}`;
+          try {
+            const errJson = await resp.json();
+            if (errJson?.error?.message) errMsg += `: ${errJson.error.message}`;
+          } catch {}
+          if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+            errMsg += ' (Érvénytelen, letiltott vagy domain-korlátozott API kulcs!)';
+          }
+          throw new Error(errMsg);
         }
-      }
-      return { bestRole, bestValue };
-    }
 
-    function getRatingTextClass(val) {
-      if (val >= 75) return 'text-emerald-300';
-      if (val >= 70) return 'text-green-300';
-      if (val >= 65) return 'text-amber-300';
-      return 'text-slate-400';
-    }
+        const data = await resp.json();
+        const rawModels = Array.isArray(data.models) ? data.models : [];
 
-    function formatPct(val) {
-      return (Number(val) || 0).toFixed(2).replace('.', ',') + '%';
-    }
+        const excludedKeywords = ['embedding', 'aqa', 'imagen', 'veo', 'tts', 'audio', 'robotics', 'learnlm', 'bison', 'gecko'];
 
-    function getPlayerById(id) {
-      return state.players.find(p => p.id === id) || null;
-    }
+        let filtered = rawModels.filter(m => {
+          const methods = m.supportedGenerationMethods || [];
+          const name = (m.name || '').toLowerCase();
+          if (!methods.includes('generateContent')) return false;
+          if (!name.includes('gemini')) return false;
+          return !excludedKeywords.some(kw => name.includes(kw));
+        });
 
-    function getPlayerAssignmentCount(playerId) {
-      let count = 0;
-      for (const boxId in state.pitch) {
-        for (const id of state.pitch[boxId]) {
-          if (id === playerId) count++;
+        // Fallback if strict exclusion removed everything
+        if (filtered.length === 0) {
+          filtered = rawModels.filter(m => (m.supportedGenerationMethods || []).includes('generateContent'));
         }
+
+        const normalized = filtered.map(m => {
+          const id = (m.name || '').replace(/^models\//, '');
+          return {
+            id,
+            displayName: m.displayName || id,
+            score: scoreDiscoveredModel(id),
+          };
+        }).sort((a, b) => b.score - a.score);
+
+        uiState.discoveredModels = normalized;
+
+        if (normalized.length === 0) {
+          throw new Error('Nem található generateContent-kompatibilis Gemini modell ehhez a kulcshoz.');
+        }
+
+        selectEl.innerHTML = '';
+        normalized.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = `${m.displayName} (${m.id})`;
+          selectEl.appendChild(opt);
+        });
+
+        const savedModel = getSavedModel();
+        if (savedModel && normalized.some(m => m.id === savedModel)) {
+          selectEl.value = savedModel;
+        } else {
+          selectEl.value = normalized[0].id;
+          localStorage.setItem(STORAGE_KEYS.MODEL, normalized[0].id);
+        }
+
+        statusEl.textContent = `✓ ${normalized.length} modell elérhető`;
+        statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
+        updateApiHeaderBadge();
+        return normalized;
+      } catch (err) {
+        statusEl.textContent = '✗ Lekérés sikertelen';
+        statusEl.className = 'text-[11px] text-rose-400 font-semibold';
+        selectEl.innerHTML = '<option value="">— Hiba a modellek lekérésekor —</option>';
+        if (!silent) {
+          showApiFeedback(false, `Nem sikerült lekérni a modelleket: ${err.message}`);
+        }
+        return [];
       }
-      return count;
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const styles = {
-        info: 'bg-slate-800 border-slate-600 text-slate-100',
-        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
-        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
-        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
-      };
-      toast.className = `toast-anim pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl max-w-xs ${styles[type] || styles.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2800);
-    }
-
-    function showError(msg) {
-      document.getElementById('errorText').textContent = msg;
-      document.getElementById('errorBox').classList.remove('hidden');
-    }
-
-    function hideError() {
-      document.getElementById('errorBox').classList.add('hidden');
-    }
-
-    function explainApiError(status, rawText) {
-      if (status === 400) return 'Hibás kérés (400): Valószínűleg érvénytelen a megadott API-kulcs formátuma vagy a kiválasztott modell.';
-      if (status === 403) return 'Hozzáférés megtagadva (403): Az API-kulcs érvénytelen, letiltott (pl. publikus GitHubra került), vagy nincs engedélyezve a Gemini API.';
-      if (status === 404) return 'Nem található (404): A kiválasztott Gemini modell nem érhető el ezzel a kulccsal. Próbálj másik modellt!';
-      if (status === 429) return 'Túl sok kérés (429): Elérted az ingyenes Gemini API limitet. Várj 1 percet, és próbáld újra!';
-      return `API hiba (${status}): ${rawText ? rawText.slice(0, 180) : 'Ismeretlen hiba'}`;
-    }
-
-    // =========================================================================
-    // GEMINI API: TEST CONNECTION & OCR SCREENSHOT PARSER
-    // =========================================================================
     async function testApiConnection() {
-      const key = document.getElementById('inputApiKey').value.trim();
-      const model = document.getElementById('selectApiModel').value;
-      const resBox = document.getElementById('apiTestResult');
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      const modelId = document.getElementById('modelSelect').value.trim();
 
-      if (!key) {
-        resBox.className = 'rounded-lg p-2.5 text-xs border bg-rose-950/70 border-rose-500/40 text-rose-200';
-        resBox.textContent = 'Kérlek, előbb add meg az API-kulcsot!';
-        resBox.classList.remove('hidden');
+      if (!apiKey) {
+        showApiFeedback(false, 'Kérlek, add meg az API-kulcsot a teszteléshez!');
+        return;
+      }
+      if (!modelId) {
+        showApiFeedback(false, 'Kérlek, előbb kérd le és válassz ki egy elérhető modellt!');
         return;
       }
 
-      resBox.className = 'rounded-lg p-2.5 text-xs border bg-slate-950 border-slate-700 text-slate-300';
-      resBox.textContent = 'Kapcsolat tesztelése...';
-      resBox.classList.remove('hidden');
+      const btn = document.getElementById('btnTestConnection');
+      btn.disabled = true;
+      btn.textContent = 'Tesztelés...';
+      const t0 = performance.now();
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: 'Válaszolj csak annyit: OK' }] }],
-            generationConfig: { maxOutputTokens: 10 },
-          }),
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }] }),
         });
 
+        const ms = Math.round(performance.now() - t0);
         if (!resp.ok) {
-          const txt = await resp.text().catch(() => '');
-          throw new Error(explainApiError(resp.status, txt));
+          let errDetail = `HTTP ${resp.status}`;
+          try {
+            const j = await resp.json();
+            if (j?.error?.message) errDetail += `: ${j.error.message}`;
+          } catch {}
+          throw new Error(errDetail);
         }
 
-        resBox.className = 'rounded-lg p-2.5 text-xs border bg-emerald-950/70 border-emerald-500/40 text-emerald-200';
-        resBox.textContent = `✓ Sikeres kapcsolat! A(z) ${model} modell készen áll a képfeldolgozásra.`;
+        localStorage.setItem(STORAGE_KEYS.API_KEY, apiKey);
+        localStorage.setItem(STORAGE_KEYS.MODEL, modelId);
+        updateApiHeaderBadge();
+        showApiFeedback(true, `✓ Sikeres kapcsolat! (${modelId} · ${ms} ms) — A kulcs és a modell elmentve.`);
       } catch (err) {
-        resBox.className = 'rounded-lg p-2.5 text-xs border bg-rose-950/70 border-rose-500/40 text-rose-200';
-        resBox.textContent = `✗ ${err.message}`;
+        showApiFeedback(false, `✗ Sikertelen teszt: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kapcsolat tesztelése';
       }
     }
 
-    async function processScreenshotFile(file) {
+    function showApiFeedback(isSuccess, text) {
+      const box = document.getElementById('apiTestFeedback');
+      box.textContent = text;
+      box.className = `rounded-lg p-3 text-xs leading-relaxed border ${
+        isSuccess
+          ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+          : 'bg-rose-950/60 border-rose-500/40 text-rose-200'
+      }`;
+      box.classList.remove('hidden');
+    }
+
+    function openApiModal(promptMsg = null) {
+      const modal = document.getElementById('apiModal');
+      const keyInput = document.getElementById('apiKeyInput');
+      const savedKey = getSavedApiKey();
+      keyInput.value = savedKey;
+      document.getElementById('apiTestFeedback').classList.add('hidden');
+      if (promptMsg) {
+        showApiFeedback(false, promptMsg);
+      }
+      modal.classList.remove('hidden');
+      if (savedKey) {
+        fetchAvailableModels(savedKey, true);
+      } else {
+        keyInput.focus();
+      }
+    }
+
+    // =========================================================================
+    // GEMINI IMAGE OCR (SCREENSHOT EXTRACTION)
+    // =========================================================================
+    async function processScreenshotFile(file, isRetry = false) {
       if (!file || !file.type.startsWith('image/')) {
         showError('Kérlek, érvényes képfájlt tölts fel vagy illessz be!');
         return;
       }
 
-      if (!apiConfig.apiKey) {
-        openApiModal();
-        showToast('Előbb add meg a Gemini API-kulcsodat!', 'warning');
+      const apiKey = getSavedApiKey();
+      if (!apiKey) {
+        openApiModal('A képfeldolgozáshoz előbb add meg a saját Gemini API-kulcsodat és válassz modellt!');
         return;
       }
 
+      let selectedModel = getSavedModel();
+      if (!selectedModel) {
+        setLoading(true, 'Elérhető Gemini modellek lekérése...');
+        const models = await fetchAvailableModels(apiKey, true);
+        if (models.length === 0) {
+          setLoading(false);
+          openApiModal('Nem sikerült modellt választani. Ellenőrizd az API-kulcsodat!');
+          return;
+        }
+        selectedModel = models[0].id;
+      }
+
       hideError();
-      setLoading(true, `Gemini (${apiConfig.model}) elemzi a táblázatot...`);
+      setLoading(true, `Gemini AI (${selectedModel}) elemzi a képernyőképet...`);
 
       try {
         const base64Data = await fileToBase64(file);
@@ -885,28 +931,24 @@
         const prompt = `Analyze this Football Manager / Genie Scout squad table screenshot row by row.
 
 CRITICAL FILTERING RULE:
-- Identify the main club (the club appearing most frequently in the "Club" column).
-- STRICTLY SKIP and IGNORE loaned-out players (kölcsönadott játékosok): skip any row rendered in BLUE text OR whose "Club" column differs from the main club.
-- ONLY include active squad members belonging to the main club.
+- IGNORE and SKIP loaned-out players (kölcsönadott játékosok): Skip any row rendered in BLUE text OR whose "Club" column differs from the main/majority club in the table.
+- ONLY extract active squad members in standard/black text belonging to the main club.
 
-FOR EACH VALID PLAYER ROW, extract:
-- name: Player's full name from the Name column (ignore small status badges like Inj, Wnt, Trn).
-- position: Raw FM position string from the Position column (e.g., "D C", "AM RC", "D/WB RL", "WB/AM L", "DM, AM C", "GK").
-- leftFoot: Value from the "Le" column (left foot, e.g., number 1-20 or text). If no "Le" column is visible, return "".
-- rightFoot: Value from the "Ri" column (right foot, e.g., number 1-20 or text). If no "Ri" column is visible, return "".
-- gk: Exact numeric percentage from the GK column (float, without % sign).
-- dc1: Exact numeric percentage from the FIRST "D (C)" column (yellow highlighted or first D (C) column).
-- dc2: Exact numeric percentage from the SECOND "D (C)" column (yellow highlighted or second D (C) column). Ignore the 3rd D (C) column.
-- wb1: Exact numeric percentage from the yellow highlighted "WB" column.
-- wb2: Exact numeric percentage from the yellow highlighted "D (RL)" column.
-- mc: Exact numeric percentage from the yellow highlighted "M (C)" column (NOT the DM column).
-- amrl: Exact numeric percentage from the yellow highlighted FIRST "AM (RL)" column.
-- amc: Exact numeric percentage from the yellow highlighted FIRST "AM (C)" column.
+FOR EACH VALID PLAYER ROW, return an object inside { "players": [ ... ] } with:
+- "name": string (Full player name from the Name column; ignore status badges like Inj/Wnt/Trn)
+- "position": string (Exact FM Position string, e.g. "D C", "AM RC", "D/WB RL", "WB/AM L", "GK", "D C, DM")
+- "leftFoot": string (Value from the "Le" column if present, e.g. "Very Strong", "Strong", "Reasonable", "Weak", "Very Weak", or number; "" if column is not visible)
+- "rightFoot": string (Value from the "Ri" column if present; "" if column is not visible)
+- "gk": number (Percentage from the GK column, float like 78.13 without %)
+- "dc": number (EXACT average of the TWO yellow-highlighted D (C) columns, rounded to 2 decimals)
+- "wb": number (EXACT average of the TWO yellow-highlighted WB and D (RL) columns, rounded to 2 decimals)
+- "mc": number (Percentage from the yellow-highlighted M (C) column, float without %)
+- "amrl": number (Percentage from the yellow-highlighted AM (RL) column, float without %)
+- "amc": number (Percentage from the yellow-highlighted AM (C) column, float without %)
 
-Return ONLY a JSON array of objects with these exact keys:
-[{"name":"...","position":"...","leftFoot":"...","rightFoot":"...","gk":0,"dc1":0,"dc2":0,"wb1":0,"wb2":0,"mc":0,"amrl":0,"amc":0}]`;
+Return ONLY valid JSON matching { "players": [...] }. Double-check column alignment for every single row.`;
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${apiConfig.model}:generateContent?key=${encodeURIComponent(apiConfig.apiKey)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -927,52 +969,59 @@ Return ONLY a JSON array of objects with these exact keys:
           }),
         });
 
+        // Auto-recover from 404 by rediscovering models once
+        if (resp.status === 404 && !isRetry) {
+          setLoading(true, 'A mentett modell nem elérhető (404), új modell keresése...');
+          const freshModels = await fetchAvailableModels(apiKey, true);
+          if (freshModels.length > 0) {
+            localStorage.setItem(STORAGE_KEYS.MODEL, freshModels[0].id);
+            updateApiHeaderBadge();
+            showToast(`Modell automatikusan frissítve: ${freshModels[0].id}`, 'info');
+            return processScreenshotFile(file, true);
+          }
+        }
+
         if (!resp.ok) {
-          const errTxt = await resp.text().catch(() => '');
-          throw new Error(explainApiError(resp.status, errTxt));
+          let errDetail = `HTTP ${resp.status}`;
+          try {
+            const j = await resp.json();
+            if (j?.error?.message) errDetail += `: ${j.error.message}`;
+          } catch {}
+          throw new Error(errDetail);
         }
 
-        const data = await resp.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error('A Gemini AI nem adott vissza kiolvasható választ.');
+        const result = await resp.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('A Gemini AI nem adott vissza kiolvasható szöveget.');
 
-        const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-        const extracted = JSON.parse(cleanedJson);
+        // Clean possible markdown fences
+        const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const parsed = JSON.parse(cleanedJson);
+        const rows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.players) ? parsed.players : []);
 
-        if (!Array.isArray(extracted) || extracted.length === 0) {
-          throw new Error('Nem sikerült játékosokat azonosítani a képen.');
+        if (rows.length === 0) {
+          throw new Error('Nem sikerült játékosokat kiolvasni a képről.');
         }
 
-        const parsedPlayers = extracted
-          .filter(item => item && item.name && String(item.name).trim().length > 0)
-          .map(item => {
-            const gk = Number((Number(item.gk) || 0).toFixed(2));
-            const dc1 = Number(item.dc1) || 0;
-            const dc2 = Number(item.dc2) || 0;
-            const wb1 = Number(item.wb1) || 0;
-            const wb2 = Number(item.wb2) || 0;
-            const mc = Number((Number(item.mc) || 0).toFixed(2));
-            const amrl = Number((Number(item.amrl) || 0).toFixed(2));
-            const amc = Number((Number(item.amc) || 0).toFixed(2));
-
+        const extractedPlayers = rows
+          .filter(r => r && r.name && String(r.name).trim().length > 0)
+          .map(r => {
             const ratings = {
-              GK: gk,
-              DC: Number(((dc1 + dc2) / 2).toFixed(2)),
-              WB: Number(((wb1 + wb2) / 2).toFixed(2)),
-              MC: mc,
-              AMRL: amrl,
-              AMC: amc,
+              GK: round2(r.gk),
+              DC: round2(r.dc),
+              WB: round2(r.wb),
+              MC: round2(r.mc),
+              AMRL: round2(r.amrl),
+              AMC: round2(r.amc),
             };
-
-            const position = String(item.position || '').trim();
-            const { bestRole, bestValue } = computeBestRole(position, ratings);
-
+            const pos = String(r.position || r.pos || '').trim();
+            const { bestRole, bestValue } = computeBestRole(pos, ratings);
             return {
               id: generateId(),
-              name: String(item.name).trim(),
-              position,
-              leftFoot: item.leftFoot !== undefined && item.leftFoot !== null ? String(item.leftFoot).trim() : '',
-              rightFoot: item.rightFoot !== undefined && item.rightFoot !== null ? String(item.rightFoot).trim() : '',
+              name: String(r.name).trim(),
+              position: pos,
+              leftFoot: String(r.leftFoot || '').trim(),
+              rightFoot: String(r.rightFoot || '').trim(),
               ratings,
               bestRole,
               bestValue,
@@ -983,35 +1032,33 @@ Return ONLY a JSON array of objects with these exact keys:
         if (appendMode) {
           let added = 0;
           let updated = 0;
-          parsedPlayers.forEach(newP => {
-            const existing = state.players.find(p => p.name.toLowerCase() === newP.name.toLowerCase());
-            if (existing) {
-              existing.position = newP.position;
-              existing.leftFoot = newP.leftFoot;
-              existing.rightFoot = newP.rightFoot;
-              existing.ratings = newP.ratings;
-              existing.bestRole = newP.bestRole;
-              existing.bestValue = newP.bestValue;
+          extractedPlayers.forEach(np => {
+            const existingIdx = state.players.findIndex(p => p.name.toLowerCase() === np.name.toLowerCase());
+            if (existingIdx !== -1) {
+              // Preserve existing ID so pitch placements stay intact
+              np.id = state.players[existingIdx].id;
+              state.players[existingIdx] = np;
               updated++;
             } else {
-              state.players.push(newP);
+              state.players.push(np);
               added++;
             }
           });
-          showToast(`+${added} új, ${updated} frissített játékos!`, 'success');
-          updateScanBadge(`+${added} / ~${updated}`);
+          showToast(`${added} új játékos hozzáadva, ${updated} frissítve!`, 'success');
+          updateScanBadge(`+${added} új / ${updated} frissítve`);
         } else {
-          state.players = parsedPlayers;
+          state.players = extractedPlayers;
           state.pitch = createEmptyPitch();
-          showToast(`${parsedPlayers.length} játékos sikeresen beolvasva!`, 'success');
-          updateScanBadge(`${parsedPlayers.length} játékos`);
+          uiState.previousPitch = null;
+          showToast(`${extractedPlayers.length} játékos sikeresen beolvasva!`, 'success');
+          updateScanBadge(`${extractedPlayers.length} játékos betöltve`);
         }
 
         saveState();
         renderAll();
       } catch (err) {
         console.error('OCR hiba:', err);
-        showError(err.message || 'Ismeretlen feldolgozási hiba.');
+        showError(`Hiba a feldolgozás során: ${err.message}`);
       } finally {
         setLoading(false);
       }
@@ -1026,27 +1073,35 @@ Return ONLY a JSON array of objects with these exact keys:
       });
     }
 
-    function setLoading(isLoading, text = 'Gemini AI elemzi a képet...') {
-      document.getElementById('loadingStatusText').textContent = text;
-      document.getElementById('dropZoneIdle').classList.toggle('hidden', isLoading);
-      document.getElementById('dropZoneLoading').classList.toggle('hidden', !isLoading);
-    }
-
-    function updateScanBadge(text) {
-      const b = document.getElementById('scanResultBadge');
-      b.textContent = text;
-      b.classList.remove('hidden');
-    }
-
     // =========================================================================
-    // HUNGARIAN ALGORITHM (Munkres) FOR OPTIMAL 3-ROUND AUTO-ARRANGE
+    // HUNGARIAN ALGORITHM (MUNKRES) FOR OPTIMAL AUTO-ARRANGE
     // =========================================================================
-    /**
-     * Solves linear sum assignment problem (minimization) on an N x N cost matrix.
-     * Returns array `assignment` where assignment[row] = col.
-     */
-    function hungarianMinimize(costMatrix) {
-      const n = costMatrix.length;
+    function solveHungarianMax(scoreMatrix) {
+      const nRows = scoreMatrix.length;
+      if (nRows === 0) return [];
+      const nCols = scoreMatrix[0].length;
+      const n = Math.max(nRows, nCols);
+
+      let maxVal = -Infinity;
+      for (let i = 0; i < nRows; i++) {
+        for (let j = 0; j < nCols; j++) {
+          if (scoreMatrix[i][j] > maxVal) maxVal = scoreMatrix[i][j];
+        }
+      }
+      if (!isFinite(maxVal)) maxVal = 0;
+
+      // Convert maximization to minimization cost matrix (1-indexed for classic Munkres)
+      const cost = Array.from({ length: n + 1 }, () => Array(n + 1).fill(0));
+      for (let i = 1; i <= n; i++) {
+        for (let j = 1; j <= n; j++) {
+          if (i <= nRows && j <= nCols) {
+            cost[i][j] = maxVal - scoreMatrix[i - 1][j - 1];
+          } else {
+            cost[i][j] = maxVal + 10000; // dummy padding
+          }
+        }
+      }
+
       const u = Array(n + 1).fill(0);
       const v = Array(n + 1).fill(0);
       const p = Array(n + 1).fill(0);
@@ -1057,16 +1112,14 @@ Return ONLY a JSON array of objects with these exact keys:
         let j0 = 0;
         const minv = Array(n + 1).fill(Infinity);
         const used = Array(n + 1).fill(false);
-
         do {
           used[j0] = true;
           const i0 = p[j0];
           let delta = Infinity;
           let j1 = 0;
-
           for (let j = 1; j <= n; j++) {
             if (!used[j]) {
-              const cur = costMatrix[i0 - 1][j - 1] - u[i0] - v[j];
+              const cur = cost[i0][j] - u[i0] - v[j];
               if (cur < minv[j]) {
                 minv[j] = cur;
                 way[j] = j0;
@@ -1077,7 +1130,6 @@ Return ONLY a JSON array of objects with these exact keys:
               }
             }
           }
-
           for (let j = 0; j <= n; j++) {
             if (used[j]) {
               u[p[j]] += delta;
@@ -1096,140 +1148,106 @@ Return ONLY a JSON array of objects with these exact keys:
         } while (j0 !== 0);
       }
 
-      const assignment = Array(n).fill(-1);
+      const assignment = Array(nRows).fill(-1);
       for (let j = 1; j <= n; j++) {
-        if (p[j] > 0) assignment[p[j] - 1] = j - 1;
+        if (p[j] >= 1 && p[j] <= nRows && j <= nCols) {
+          assignment[p[j] - 1] = j - 1;
+        }
       }
       return assignment;
     }
 
-    function runAutoArrange() {
+    function autoArrangeSquad() {
       if (state.players.length === 0) {
-        showToast('Nincs betöltött játékos az auto-rendezéshez!', 'warning');
+        showToast('Előbb tölts be vagy adj hozzá játékosokat!', 'warning');
         return;
       }
 
-      const mode = document.getElementById('autoArrangeMode').value;
-      // Save previous pitch for Undo
+      // Save undo snapshot
       uiState.previousPitch = JSON.parse(JSON.stringify(state.pitch));
-      document.getElementById('btnUndoArrange').disabled = false;
+      const mode = document.getElementById('autoModeSelect').value; // 'balanced' | 'strict' | 'rating'
 
       const newPitch = createEmptyPitch();
+      const usedPlayerIds = new Set();
 
-      // Define the 11 positions per tier (0=Kezdő, 1=Csere, 2=Tartalék)
-      // Slot index mapping inside each box:
-      // 1-col boxes (AML, AMC, AMR, WBL, WBR, GK): tier 0 -> 0, tier 1 -> 1, tier 2 -> 2
-      // 2-col box (MC): tier 0 -> [0, 1], tier 1 -> [2, 3], tier 2 -> [4, 5]
-      // 3-col box (DC): tier 0 -> [0, 1, 2], tier 1 -> [3, 4, 5], tier 2 -> [6, 7, 8]
-      const tierSlots = [
-        { boxId: 'GK',  roleKey: 'GK',   colOffset: 0 },
-        { boxId: 'DC',  roleKey: 'DC',   colOffset: 0 },
-        { boxId: 'DC',  roleKey: 'DC',   colOffset: 1 },
-        { boxId: 'DC',  roleKey: 'DC',   colOffset: 2 },
-        { boxId: 'WBL', roleKey: 'WB',   colOffset: 0 },
-        { boxId: 'WBR', roleKey: 'WB',   colOffset: 0 },
-        { boxId: 'MC',  roleKey: 'MC',   colOffset: 0 },
-        { boxId: 'MC',  roleKey: 'MC',   colOffset: 1 },
-        { boxId: 'AML', roleKey: 'AMRL', colOffset: 0 },
-        { boxId: 'AMC', roleKey: 'AMC',  colOffset: 0 },
-        { boxId: 'AMR', roleKey: 'AMRL', colOffset: 0 },
-      ];
+      // 3 waves: 0 = Kezdő XI, 1 = Csere XI, 2 = Tartalék XI
+      for (let wave = 0; wave < 3; wave++) {
+        const available = state.players.filter(p => !usedPlayerIds.has(p.id));
+        if (available.length === 0) break;
 
-      const usedGlobally = new Set(); // Prevent same player in multiple tiers if enough players exist
-      const FORBIDDEN = -1e6;
+        // Build the 11 slots for this wave
+        const waveSlots = [
+          { boxId: 'GK',  slotIdx: wave },
+          { boxId: 'DC',  slotIdx: wave * 3 + 0 },
+          { boxId: 'DC',  slotIdx: wave * 3 + 1 },
+          { boxId: 'DC',  slotIdx: wave * 3 + 2 },
+          { boxId: 'WBL', slotIdx: wave },
+          { boxId: 'MC',  slotIdx: wave * 2 + 0 },
+          { boxId: 'MC',  slotIdx: wave * 2 + 1 },
+          { boxId: 'WBR', slotIdx: wave },
+          { boxId: 'AML', slotIdx: wave },
+          { boxId: 'AMC', slotIdx: wave },
+          { boxId: 'AMR', slotIdx: wave },
+        ];
 
-      for (let tier = 0; tier < 3; tier++) {
-        const availablePlayers = state.players.filter(p => !usedGlobally.has(p.id));
-        if (availablePlayers.length === 0) break;
+        const scoreMatrix = waveSlots.map(slot => {
+          const box = BOX_MAP[slot.boxId];
+          return available.map(player => {
+            const rating = Number(player.ratings[box.roleKey]) || 0;
+            const natural = isNaturalInBox(player, box.id);
+            const isGKPlayer = parseFMPosition(player.position).includes('GK');
 
-        const numSlots = tierSlots.length; // 11
-        const numPlayers = availablePlayers.length;
-        const size = Math.max(numSlots, numPlayers);
+            // Keep GKs in GK and outfielders out of GK
+            if (box.id === 'GK' && !isGKPlayer) return rating - 200;
+            if (box.id !== 'GK' && isGKPlayer) return rating - 200;
 
-        // Build maximization score matrix, then convert to minimization cost matrix
-        const scores = Array.from({ length: size }, () => Array(size).fill(0));
-        let maxScore = 0;
-
-        for (let r = 0; r < numSlots; r++) {
-          const slotDef = tierSlots[r];
-          for (let c = 0; c < numPlayers; c++) {
-            const p = availablePlayers[c];
-            const isGK = isNaturalAtBox(p, 'GK');
-            const isNat = isNaturalAtBox(p, slotDef.boxId);
-            const baseVal = Number(p.ratings[slotDef.roleKey]) || 0;
-
-            let score = FORBIDDEN;
-
-            if (mode === 'natural_only') {
-              if (isNat) {
-                score = baseVal;
-              }
-            } else if (mode === 'value_only') {
-              // Keep GKs in GK slot, outfielders in outfield slots
-              if (slotDef.boxId === 'GK') {
-                score = isGK ? baseVal + 50 : baseVal * 0.2;
-              } else {
-                score = isGK ? FORBIDDEN : baseVal;
-              }
-            } else {
-              // natural_value: significant natural bonus + slight foot bonus for WBL/WBR
-              if (slotDef.boxId === 'GK') {
-                score = isGK ? baseVal + 60 : baseVal * 0.2;
-              } else if (isGK) {
-                score = FORBIDDEN;
-              } else {
-                score = baseVal + (isNat ? 25 : 0);
-                if (slotDef.boxId === 'WBL') {
-                  score += parseFootScore(p.leftFoot) * 0.15;
-                } else if (slotDef.boxId === 'WBR') {
-                  score += parseFootScore(p.rightFoot) * 0.15;
-                }
-              }
+            if (mode === 'rating') {
+              return rating;
             }
 
-            scores[r][c] = score;
-            if (score > maxScore) maxScore = score;
-          }
-        }
-
-        const BIG_M = maxScore + 10000;
-        const costMatrix = Array.from({ length: size }, (_, r) =>
-          Array.from({ length: size }, (_, c) => {
-            if (r >= numSlots || c >= numPlayers) return BIG_M;
-            if (scores[r][c] <= FORBIDDEN / 2) return BIG_M * 10;
-            return BIG_M - scores[r][c];
-          })
-        );
-
-        const assignment = hungarianMinimize(costMatrix);
-
-        for (let r = 0; r < numSlots; r++) {
-          const c = assignment[r];
-          if (c >= 0 && c < numPlayers && scores[r][c] > FORBIDDEN / 2) {
-            const p = availablePlayers[c];
-            const slotDef = tierSlots[r];
-            const box = PITCH_BOXES.find(b => b.id === slotDef.boxId);
-            const targetIdx = tier * box.cols + slotDef.colOffset;
-
-            if (!newPitch[slotDef.boxId].includes(p.id)) {
-              newPitch[slotDef.boxId][targetIdx] = p.id;
-              usedGlobally.add(p.id);
+            if (mode === 'strict') {
+              return natural ? (1000 + rating) : -1000;
             }
-          }
-        }
+
+            // Balanced mode: strongly prioritize natural + foot preference for WBL/WBR
+            let score = rating + (natural ? 45 : 0);
+            if (box.id === 'WBL') {
+              score += (footStrengthScore(player.leftFoot) - footStrengthScore(player.rightFoot)) * 0.25;
+            } else if (box.id === 'WBR') {
+              score += (footStrengthScore(player.rightFoot) - footStrengthScore(player.leftFoot)) * 0.25;
+            }
+            return score;
+          });
+        });
+
+        const assignment = solveHungarianMax(scoreMatrix);
+        assignment.forEach((playerIdx, slotOrder) => {
+          if (playerIdx === -1) return;
+          const chosenScore = scoreMatrix[slotOrder][playerIdx];
+          // In strict mode, skip non-natural assignments
+          if (mode === 'strict' && chosenScore < 0) return;
+          // Don't force outfielders into GK or GKs into outfield
+          if (chosenScore < -50) return;
+
+          const player = available[playerIdx];
+          const target = waveSlots[slotOrder];
+          newPitch[target.boxId][target.slotIdx] = player.id;
+          usedPlayerIds.add(player.id);
+        });
       }
 
       state.pitch = newPitch;
       saveState();
       renderAll();
-      showToast('Auto-rendezés kész! (Visszavonható)', 'success');
+      document.getElementById('btnUndo').disabled = false;
+      showToast('Auto-rendezés kész! (Visszavonható a ↩ gombbal)', 'success');
     }
 
     function undoAutoArrange() {
       if (!uiState.previousPitch) return;
       state.pitch = uiState.previousPitch;
       uiState.previousPitch = null;
-      document.getElementById('btnUndoArrange').disabled = true;
+      document.getElementById('btnUndo').disabled = true;
       saveState();
       renderAll();
       showToast('Előző felállás visszaállítva.', 'info');
@@ -1240,38 +1258,42 @@ Return ONLY a JSON array of objects with these exact keys:
     // =========================================================================
     function renderPlayerList() {
       const container = document.getElementById('playerListContainer');
+      document.getElementById('sidebarCount').textContent = state.players.length;
 
       if (state.players.length === 0) {
         container.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center px-4 py-10 text-slate-400 space-y-3">
-            <div class="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500">
+          <div class="h-full flex flex-col items-center justify-center text-center px-4 py-8 text-slate-400 space-y-3">
+            <div class="w-11 h-11 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </div>
             <div class="space-y-1">
-              <p class="text-xs font-semibold text-slate-300">Még nincs betöltött játékos</p>
+              <p class="text-xs font-semibold text-slate-200">Még nincs betöltött játékos</p>
               <p class="text-[11px] text-slate-500 leading-relaxed">
-                Add meg a Gemini API kulcsod a fejlécben, majd tölts fel egy táblázat képernyőképet vagy nyomj <span class="text-slate-300 font-mono">Ctrl+V</span>-t!
+                Tölts fel egy képernyőképet (<span class="font-mono text-slate-300">Ctrl+V</span>), importálj JSON-t, vagy próbáld ki a minta kerettel:
               </p>
             </div>
+            <button id="btnLoadDemo" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition">
+              Minta keret betöltése
+            </button>
           </div>
         `;
+        const demoBtn = document.getElementById('btnLoadDemo');
+        if (demoBtn) demoBtn.addEventListener('click', loadDemoSquad);
         return;
       }
 
-      const query = uiState.search.trim().toLowerCase();
+      const q = uiState.search.trim().toLowerCase();
       let filtered = state.players.filter(p => {
-        if (query) {
-          const natStr = parseFMPosition(p.position).join(' ').toLowerCase();
-          const matchName = p.name.toLowerCase().includes(query);
-          const matchPos = (p.position || '').toLowerCase().includes(query) || natStr.includes(query);
-          if (!matchName && !matchPos) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !(p.position || '').toLowerCase().includes(q)) {
+          return false;
         }
         if (uiState.posFilter === 'UNPLACED') {
-          if (getPlayerAssignmentCount(p.id) > 0) return false;
-        } else if (uiState.posFilter !== 'ALL') {
-          if (!isNaturalAtBox(p, uiState.posFilter)) return false;
+          return getPlayerAssignmentCount(p.id) === 0;
+        }
+        if (uiState.posFilter !== 'ALL') {
+          return isNaturalInBox(p, uiState.posFilter);
         }
         return true;
       });
@@ -1290,18 +1312,16 @@ Return ONLY a JSON array of objects with these exact keys:
       container.innerHTML = '';
       filtered.forEach(player => {
         const count = getPlayerAssignmentCount(player.id);
-        const countBadgeClass =
-          count === 0
-            ? 'bg-slate-800 text-slate-500 border-slate-700'
-            : count === 1
-            ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-            : 'bg-purple-500/20 text-purple-300 border-purple-500/40';
+        const countClass =
+          count === 0 ? 'bg-slate-800 text-slate-500 border-slate-700' :
+          count === 1 ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' :
+                        'bg-purple-500/20 text-purple-300 border-purple-500/40';
 
-        const natPositions = parseFMPosition(player.position);
-        const hasFeet = Boolean(player.leftFoot || player.rightFoot);
+        const isGK = parseFMPosition(player.position).includes('GK');
+        const rolesToShow = isGK ? ['GK'] : ['DC', 'WB', 'MC', 'AMRL', 'AMC'];
 
         const card = document.createElement('div');
-        card.className = 'group rounded-xl bg-slate-800/65 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 p-2.5 transition cursor-grab active:cursor-grabbing select-none space-y-1.5';
+        card.className = 'group rounded-xl bg-slate-800/65 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 p-2.5 transition cursor-grab active:cursor-grabbing select-none space-y-2';
         card.draggable = true;
 
         card.addEventListener('dragstart', e => {
@@ -1316,50 +1336,47 @@ Return ONLY a JSON array of objects with these exact keys:
           clearDragHighlights();
         });
 
+        const footHtml = (player.leftFoot || player.rightFoot)
+          ? `<div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+               ${player.leftFoot ? `<span class="px-1 py-0.5 rounded bg-slate-900/80 border border-slate-700/60">B: <strong class="text-slate-200">${escapeHtml(formatShortFoot(player.leftFoot))}</strong></span>` : ''}
+               ${player.rightFoot ? `<span class="px-1 py-0.5 rounded bg-slate-900/80 border border-slate-700/60">J: <strong class="text-slate-200">${escapeHtml(formatShortFoot(player.rightFoot))}</strong></span>` : ''}
+             </div>`
+          : '';
+
+        const roleChipsHtml = rolesToShow.map(rk => {
+          const natSides = getNaturalSidesForRole(player, rk);
+          const isNat = natSides.length > 0;
+          const sideTag = (rk === 'WB' || rk === 'AMRL') && isNat ? ` <span class="text-[9px] font-extrabold text-emerald-200">${natSides.join('/')}</span>` : '';
+          const chipStyle = isNat
+            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
+            : 'bg-slate-900/70 border-slate-700/50 text-slate-400';
+          return `
+            <div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded border text-[10px] ${chipStyle}">
+              <span class="font-medium truncate">${ROLE_LABELS[rk]}${sideTag}</span>
+              <span class="font-bold ${isNat ? 'text-emerald-300' : 'text-slate-300'}">${formatPctShort(player.ratings[rk])}</span>
+            </div>
+          `;
+        }).join('');
+
         card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start justify-between gap-1.5">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs font-bold text-slate-100 truncate" title="${escapeHtml(player.name)}">${escapeHtml(player.name)}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${countBadgeClass}" title="Ennyi pozícióban szerepel a pályán">${count}×</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ${countClass}" title="Ennyi helyen szerepel a pályán">${count}×</span>
               </div>
-              <div class="flex flex-wrap items-center gap-1 mt-1">
-                ${
-                  natPositions.length > 0
-                    ? natPositions
-                        .map(np => `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${escapeHtml(np)}</span>`)
-                        .join('')
-                    : `<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800">${escapeHtml(player.position || '—')}</span>`
-                }
-                ${
-                  hasFeet
-                    ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/70 ml-auto">B:${escapeHtml(player.leftFoot || '—')} / J:${escapeHtml(player.rightFoot || '—')}</span>`
-                    : ''
-                }
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                ${player.position ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-950/90 text-emerald-300/90 border border-slate-700/80 font-medium">${escapeHtml(player.position)}</span>` : ''}
+                ${footHtml}
               </div>
             </div>
-            <button type="button" class="btn-edit p-1 rounded-lg text-slate-500 hover:text-white hover:bg-slate-700 transition shrink-0" title="Játékos szerkesztése">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
+            <div class="flex items-center gap-0.5 shrink-0 opacity-60 group-hover:opacity-100 transition">
+              <button type="button" class="btn-edit p-1 rounded text-slate-400 hover:text-sky-300 hover:bg-slate-700/80 text-xs" title="Szerkesztés">✎</button>
+              <button type="button" class="btn-del p-1 rounded text-slate-400 hover:text-rose-300 hover:bg-slate-700/80 text-xs" title="Törlés">&times;</button>
+            </div>
           </div>
-
-          <!-- All 6 Role Ratings (Natural ones highlighted in green) -->
-          <div class="grid grid-cols-3 gap-1 pt-0.5">
-            ${ROLE_KEYS.map(rk => {
-              const isNat = isNaturalAtRoleKey(player, rk);
-              const val = player.ratings[rk] || 0;
-              const badgeStyle = isNat
-                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
-                : 'bg-slate-950/60 border-slate-800 text-slate-400';
-              return `
-                <div class="flex items-center justify-between px-1.5 py-0.5 rounded border text-[10px] ${badgeStyle}">
-                  <span class="font-medium ${isNat ? 'text-emerald-300' : 'text-slate-500'}">${ROLE_LABELS[rk]}</span>
-                  <span class="font-bold ${isNat ? 'text-emerald-200' : 'text-slate-300'}">${val.toFixed(1).replace('.', ',')}</span>
-                </div>
-              `;
-            }).join('')}
+          <div class="grid ${isGK ? 'grid-cols-1' : 'grid-cols-3'} gap-1">
+            ${roleChipsHtml}
           </div>
         `;
 
@@ -1367,24 +1384,28 @@ Return ONLY a JSON array of objects with these exact keys:
           e.stopPropagation();
           openPlayerModal(player);
         });
+        card.querySelector('.btn-del').addEventListener('click', e => {
+          e.stopPropagation();
+          deletePlayer(player.id);
+        });
 
         container.appendChild(card);
       });
     }
 
     // =========================================================================
-    // RENDERING: TACTICAL PITCH (33 SLOTS)
+    // RENDERING: TACTICAL PITCH (3-4-2-1, 33 SLOTS)
     // =========================================================================
     function renderPitch() {
-      PITCH_BOXES.forEach(box => {
-        const wrapper = document.querySelector(`[data-box-container="${box.id}"]`);
+      BOXES.forEach(box => {
+        const wrapper = document.querySelector(`[data-box="${box.id}"]`);
         if (!wrapper) return;
 
         const slots = state.pitch[box.id];
         const card = document.createElement('div');
-        card.className = 'rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 shadow-lg overflow-hidden transition-all';
-        card.dataset.boxId = box.id;
+        card.className = 'rounded-xl bg-slate-900/88 backdrop-blur-md border border-slate-700/80 shadow-lg overflow-hidden transition-all';
 
+        // Box-level drop fills first empty slot
         card.addEventListener('dragover', e => {
           e.preventDefault();
           card.classList.add('drag-over-card');
@@ -1399,30 +1420,31 @@ Return ONLY a JSON array of objects with these exact keys:
           const payload = parseDragData(e);
           if (!payload) return;
           const firstEmpty = state.pitch[box.id].findIndex(id => id === null);
-          const targetIdx = firstEmpty !== -1 ? firstEmpty : box.slots - 1;
-          handleDropOnSlot(payload, box.id, targetIdx);
+          handleDropOnSlot(payload, box.id, firstEmpty !== -1 ? firstEmpty : box.count - 1);
         });
 
-        // Header
+        // Box Header
+        const filledCount = slots.filter(Boolean).length;
         const header = document.createElement('div');
-        header.className = 'px-2.5 py-1.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-1.5';
+        header.className = 'px-2.5 py-1.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-2';
         header.innerHTML = `
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${box.label}</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">${box.label}</span>
             <span class="text-[11px] font-semibold text-slate-200 truncate">${box.fullName}</span>
           </div>
-          <span class="text-[9px] uppercase tracking-wider text-slate-500 font-semibold shrink-0">${ROLE_LABELS[box.roleKey]}</span>
+          <span class="text-[10px] font-semibold text-slate-400 shrink-0">${filledCount}/${box.count}</span>
         `;
         card.appendChild(header);
 
-        // Grid for slots (1 col, 2 cols for MC, 3 cols for DC)
+        // Slots Grid
         const gridColsClass = box.cols === 3 ? 'grid-cols-1 sm:grid-cols-3' : box.cols === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1';
         const slotsWrap = document.createElement('div');
         slotsWrap.className = `p-1.5 grid ${gridColsClass} gap-1`;
 
         slots.forEach((playerId, slotIdx) => {
-          const tierIdx = Math.floor(slotIdx / box.cols); // 0=Kezdő, 1=Csere, 2=Tartalék
+          const waveIdx = Math.floor(slotIdx / box.cols); // 0=Kezdő, 1=Csere, 2=Tartalék
           const player = playerId ? getPlayerById(playerId) : null;
+
           const slotEl = document.createElement('div');
           slotEl.dataset.slotIdx = slotIdx;
 
@@ -1432,9 +1454,7 @@ Return ONLY a JSON array of objects with these exact keys:
             slotEl.classList.add('drag-over-slot');
             card.classList.add('drag-over-card');
           });
-          slotEl.addEventListener('dragleave', () => {
-            slotEl.classList.remove('drag-over-slot');
-          });
+          slotEl.addEventListener('dragleave', () => slotEl.classList.remove('drag-over-slot'));
           slotEl.addEventListener('drop', e => {
             e.preventDefault();
             e.stopPropagation();
@@ -1444,22 +1464,23 @@ Return ONLY a JSON array of objects with these exact keys:
             if (payload) handleDropOnSlot(payload, box.id, slotIdx);
           });
 
-          const tierBadgeColors = [
+          const waveBadgeColors = [
             'bg-emerald-500/25 text-emerald-300 border-emerald-500/40',
             'bg-sky-500/20 text-sky-300 border-sky-500/35',
             'bg-slate-700/60 text-slate-300 border-slate-600/50',
           ];
 
           if (player) {
-            const isNat = isNaturalAtBox(player, box.id);
             const val = state.displayMode === 'role' ? player.ratings[box.roleKey] : player.bestValue;
-            const footMini = player.leftFoot || player.rightFoot ? `B:${player.leftFoot || '-'} J:${player.rightFoot || '-'}` : '';
+            const natural = isNaturalInBox(player, box.id);
+            const natBorder = natural
+              ? 'border-emerald-500/45 bg-emerald-950/35 hover:bg-emerald-950/55'
+              : 'border-amber-500/35 bg-slate-800/90 hover:bg-slate-800';
+            const natDot = natural
+              ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" title="Otthonos pozíció"></span>'
+              : '<span class="w-1.5 h-1.5 rounded-full bg-amber-400/80 shrink-0" title="Nem otthonos pozíció"></span>';
 
-            slotEl.className = `flex items-center justify-between gap-1 px-2 py-1 rounded-lg transition cursor-grab active:cursor-grabbing select-none border ${
-              isNat
-                ? 'bg-emerald-950/60 hover:bg-emerald-900/55 border-emerald-500/55'
-                : 'bg-slate-800/90 hover:bg-slate-800 border-slate-700/80'
-            }`;
+            slotEl.className = `flex items-center justify-between gap-1 px-2 py-1 rounded-lg border transition cursor-grab active:cursor-grabbing select-none ${natBorder}`;
             slotEl.draggable = true;
 
             slotEl.addEventListener('dragstart', e => {
@@ -1474,24 +1495,23 @@ Return ONLY a JSON array of objects with these exact keys:
               clearDragHighlights();
             });
 
+            const footInfo = (player.leftFoot || player.rightFoot)
+              ? ` | B:${formatShortFoot(player.leftFoot) || '-'} J:${formatShortFoot(player.rightFoot) || '-'}`
+              : '';
+
             slotEl.innerHTML = `
               <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                <span class="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center border shrink-0 ${tierBadgeColors[tierIdx]}" title="${TIER_NAMES[tierIdx]}">${tierIdx + 1}.</span>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1">
-                    ${isNat ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" title="Otthonos poszt"></span>' : ''}
-                    <span class="text-[11px] font-semibold text-slate-100 truncate" title="${escapeHtml(player.name)} (${escapeHtml(player.position || '—')})">${escapeHtml(player.name)}</span>
-                  </div>
-                  ${footMini ? `<div class="text-[9px] text-slate-400 leading-none mt-0.5 truncate">${escapeHtml(footMini)}</div>` : ''}
-                </div>
+                <span class="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center border shrink-0 ${waveBadgeColors[waveIdx]}" title="${WAVE_NAMES[waveIdx]}">${waveIdx + 1}</span>
+                ${natDot}
+                <span class="text-[11px] font-semibold text-slate-100 truncate" title="${escapeHtml(player.name)} (${escapeHtml(player.position || '—')}${footInfo})">${escapeHtml(player.name)}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <span class="text-[11px] font-bold ${getRatingTextClass(val)}">${formatPct(val)}</span>
-                <button type="button" class="btn-remove-slot w-4 h-4 rounded flex items-center justify-center text-slate-500 hover:text-rose-300 hover:bg-rose-500/20 transition text-xs leading-none" title="Kivétel">&times;</button>
+                <span class="text-[11px] font-bold ${getRatingTextClass(val)}">${formatPctShort(val)}</span>
+                <button type="button" class="btn-remove w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 transition text-xs leading-none" title="Eltávolítás">&times;</button>
               </div>
             `;
 
-            slotEl.querySelector('.btn-remove-slot').addEventListener('click', e => {
+            slotEl.querySelector('.btn-remove').addEventListener('click', e => {
               e.stopPropagation();
               state.pitch[box.id][slotIdx] = null;
               saveState();
@@ -1502,8 +1522,8 @@ Return ONLY a JSON array of objects with these exact keys:
             slotEl.title = 'Húzz ide egy játékost, vagy kattints a választáshoz';
             slotEl.innerHTML = `
               <div class="flex items-center gap-1.5 text-slate-500 group-hover/empty:text-slate-300 min-w-0">
-                <span class="w-4 h-4 rounded text-[9px] font-semibold flex items-center justify-center bg-slate-900 border border-slate-800 shrink-0">${tierIdx + 1}.</span>
-                <span class="text-[10px] font-medium truncate">${TIER_NAMES[tierIdx]}</span>
+                <span class="w-4 h-4 rounded text-[9px] font-semibold flex items-center justify-center bg-slate-900 border border-slate-800 shrink-0">${waveIdx + 1}</span>
+                <span class="text-[10px] font-medium truncate">${WAVE_NAMES[waveIdx]}</span>
               </div>
               <span class="text-xs text-slate-600 group-hover/empty:text-emerald-400 font-bold">+</span>
             `;
@@ -1520,13 +1540,13 @@ Return ONLY a JSON array of objects with these exact keys:
     }
 
     // =========================================================================
-    // DRAG & DROP
+    // DRAG & DROP LOGIC
     // =========================================================================
     function parseDragData(e) {
       if (uiState.dragPayload) return uiState.dragPayload;
       try {
-        const text = e.dataTransfer.getData('text/plain');
-        return text ? JSON.parse(text) : null;
+        const txt = e.dataTransfer.getData('text/plain');
+        return txt ? JSON.parse(txt) : null;
       } catch {
         return null;
       }
@@ -1544,10 +1564,13 @@ Return ONLY a JSON array of objects with these exact keys:
       if (source === 'sidebar') {
         const existingIdx = state.pitch[targetBoxId].indexOf(playerId);
         if (existingIdx !== -1 && existingIdx !== targetSlotIdx) {
-          showToast('Ez a játékos már szerepel ebben a poszt-dobozban!', 'warning');
-          return;
+          // Move/swap within the same box instead of duplicating
+          const temp = state.pitch[targetBoxId][targetSlotIdx];
+          state.pitch[targetBoxId][targetSlotIdx] = playerId;
+          state.pitch[targetBoxId][existingIdx] = temp;
+        } else {
+          state.pitch[targetBoxId][targetSlotIdx] = playerId;
         }
-        state.pitch[targetBoxId][targetSlotIdx] = playerId;
       } else if (source === 'pitch') {
         if (srcBoxId === targetBoxId) {
           if (srcSlotIdx === targetSlotIdx) return;
@@ -1557,7 +1580,7 @@ Return ONLY a JSON array of objects with these exact keys:
         } else {
           const existingIdx = state.pitch[targetBoxId].indexOf(playerId);
           if (existingIdx !== -1 && existingIdx !== targetSlotIdx) {
-            showToast('Ez a játékos már szerepel a cél poszt-dobozban!', 'warning');
+            showToast('Ez a játékos már szerepel ebben a pozíció dobozban!', 'warning');
             return;
           }
           const targetExisting = state.pitch[targetBoxId][targetSlotIdx];
@@ -1576,44 +1599,36 @@ Return ONLY a JSON array of objects with these exact keys:
     }
 
     // =========================================================================
-    // STATS & HEADER
+    // STATS & HEADER UPDATES
     // =========================================================================
     function renderStats() {
-      document.getElementById('statPlayerCount').textContent = state.players.length;
-
-      // Kezdő XI = first `box.cols` slots of each box (total 11)
-      let sum = 0;
-      let filled = 0;
-      PITCH_BOXES.forEach(box => {
-        for (let i = 0; i < box.cols; i++) {
-          const pid = state.pitch[box.id][i];
-          if (pid) {
-            const p = getPlayerById(pid);
-            if (p) {
-              sum += state.displayMode === 'role' ? p.ratings[box.roleKey] : p.bestValue;
-              filled++;
+      for (let wave = 0; wave < 3; wave++) {
+        let sum = 0;
+        let filled = 0;
+        BOXES.forEach(box => {
+          for (let c = 0; c < box.cols; c++) {
+            const idx = wave * box.cols + c;
+            const pid = state.pitch[box.id][idx];
+            if (pid) {
+              const p = getPlayerById(pid);
+              if (p) {
+                sum += state.displayMode === 'role' ? p.ratings[box.roleKey] : p.bestValue;
+                filled++;
+              }
             }
           }
-        }
-      });
-
-      const avgEl = document.getElementById('statStartingAvg');
-      if (filled === 0) {
-        avgEl.textContent = '—';
-        avgEl.className = 'font-bold text-slate-500';
-      } else {
-        const avg = sum / filled;
-        avgEl.textContent = `${formatPct(avg)} (${filled}/11)`;
-        avgEl.className = `font-bold ${getRatingTextClass(avg)}`;
+        });
+        const el = document.getElementById(`avgWave${wave}`);
+        el.textContent = filled > 0 ? `${(sum / filled).toFixed(1).replace('.', ',')}% (${filled}/11)` : '—';
       }
 
       const btnRole = document.getElementById('btnModeRole');
       const btnBest = document.getElementById('btnModeBest');
       if (state.displayMode === 'role') {
-        btnRole.className = 'px-2 py-1 rounded-md font-semibold transition bg-sky-600 text-white';
+        btnRole.className = 'px-2 py-1 rounded-md font-semibold transition bg-emerald-600 text-white';
         btnBest.className = 'px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200';
       } else {
-        btnBest.className = 'px-2 py-1 rounded-md font-semibold transition bg-sky-600 text-white';
+        btnBest.className = 'px-2 py-1 rounded-md font-semibold transition bg-emerald-600 text-white';
         btnRole.className = 'px-2 py-1 rounded-md font-semibold transition text-slate-400 hover:text-slate-200';
       }
     }
@@ -1622,27 +1637,28 @@ Return ONLY a JSON array of objects with these exact keys:
       renderPlayerList();
       renderPitch();
       renderStats();
+      updateApiHeaderBadge();
     }
 
     // =========================================================================
-    // JSON EXPORT / IMPORT (NEVER INCLUDES API KEY)
+    // EXPORT / IMPORT JSON (NEVER EXPORTS API KEY)
     // =========================================================================
     function exportJson() {
-      const exportPayload = {
-        version: 2,
+      const payload = {
+        app: 'FM Kerettervezo 3-4-2-1',
         exportedAt: new Date().toISOString(),
+        displayMode: state.displayMode,
         players: state.players,
         pitch: state.pitch,
-        displayMode: state.displayMode,
       };
-      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fm_kerettervezo_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `fm_keretterv_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Keret és felállás exportálva (API kulcs nélkül).', 'success');
+      showToast('JSON biztonsági mentés letöltve (API kulcs nélkül).', 'success');
     }
 
     function importJsonFile(file) {
@@ -1652,23 +1668,25 @@ Return ONLY a JSON array of objects with these exact keys:
         try {
           const parsed = JSON.parse(String(reader.result));
           if (!parsed || !Array.isArray(parsed.players)) {
-            throw new Error('Érvénytelen JSON fájlformátum.');
+            throw new Error('Érvénytelen JSON formátum.');
           }
           state.players = parsed.players;
           state.pitch = createEmptyPitch();
           if (parsed.pitch) {
-            PITCH_BOXES.forEach(box => {
-              if (Array.isArray(parsed.pitch[box.id]) && parsed.pitch[box.id].length === box.slots) {
-                state.pitch[box.id] = parsed.pitch[box.id];
+            BOXES.forEach(b => {
+              if (Array.isArray(parsed.pitch[b.id]) && parsed.pitch[b.id].length === b.count) {
+                state.pitch[b.id] = parsed.pitch[b.id];
               }
             });
           }
           if (parsed.displayMode === 'role' || parsed.displayMode === 'best') {
             state.displayMode = parsed.displayMode;
           }
+          uiState.previousPitch = null;
+          document.getElementById('btnUndo').disabled = true;
           saveState();
           renderAll();
-          showToast(`${state.players.length} játékos sikeresen importálva!`, 'success');
+          showToast(`${state.players.length} játékos sikeresen betöltve JSON-ból!`, 'success');
         } catch (err) {
           showToast(`Import hiba: ${err.message}`, 'error');
         }
@@ -1677,52 +1695,81 @@ Return ONLY a JSON array of objects with these exact keys:
     }
 
     // =========================================================================
-    // MODALS: API, PLAYER ADD/EDIT, PICKER, CONFIRM
+    // DEMO SQUAD (Only shown when squad is empty)
     // =========================================================================
-    function openApiModal() {
-      document.getElementById('inputApiKey').value = apiConfig.apiKey || '';
-      document.getElementById('selectApiModel').value = apiConfig.model || DEFAULT_MODEL;
-      document.getElementById('apiTestResult').classList.add('hidden');
-      document.getElementById('apiModal').classList.remove('hidden');
-      document.getElementById('inputApiKey').focus();
+    function loadDemoSquad() {
+      const sample = [
+        { name: 'Dibusz, Dénes', position: 'GK', leftFoot: 'Weak', rightFoot: 'Very Strong', ratings: { GK: 78.13, DC: 53.02, WB: 30.08, MC: 46.29, AMRL: 30.93, AMC: 47.42 } },
+        { name: 'Varga, Ádám', position: 'GK', leftFoot: 'Weak', rightFoot: 'Very Strong', ratings: { GK: 71.97, DC: 46.14, WB: 26.52, MC: 46.14, AMRL: 29.41, AMC: 46.14 } },
+        { name: 'Gómez, Mariano', position: 'D C', leftFoot: 'Very Strong', rightFoot: 'Reasonable', ratings: { GK: 36.32, DC: 75.33, WB: 52.12, MC: 58.58, AMRL: 37.28, AMC: 56.05 } },
+        { name: 'Raemaekers, Toon', position: 'D RC', leftFoot: 'Weak', rightFoot: 'Very Strong', ratings: { GK: 34.98, DC: 69.21, WB: 59.64, MC: 56.31, AMRL: 33.55, AMC: 52.07 } },
+        { name: 'Zohoré, Nathan', position: 'D C', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 35.80, DC: 68.94, WB: 35.47, MC: 56.94, AMRL: 34.16, AMC: 55.60 } },
+        { name: 'Ötvös, Bence', position: 'D C, DM', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 36.63, DC: 64.20, WB: 48.01, MC: 66.32, AMRL: 35.53, AMC: 62.62 } },
+        { name: 'Osváth, Attila', position: 'D/WB RL', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 37.21, DC: 58.36, WB: 68.84, MC: 64.77, AMRL: 65.04, AMC: 61.74 } },
+        { name: 'O\'Dowda, Callum', position: 'WB/AM L', leftFoot: 'Very Strong', rightFoot: 'Weak', ratings: { GK: 39.55, DC: 64.28, WB: 66.57, MC: 68.55, AMRL: 68.33, AMC: 65.25 } },
+        { name: 'Cadu', position: 'D/WB RL', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 35.60, DC: 61.49, WB: 65.51, MC: 71.47, AMRL: 62.78, AMC: 67.04 } },
+        { name: 'Keita, Naby', position: 'DM, M C', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 42.96, DC: 63.97, WB: 40.30, MC: 75.70, AMRL: 64.35, AMC: 71.46 } },
+        { name: 'Nagy, Ádám', position: 'DM, M C', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 37.02, DC: 65.11, WB: 40.36, MC: 73.46, AMRL: 40.74, AMC: 67.75 } },
+        { name: 'Bero, Matúš', position: 'DM, M/AM C', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 36.13, DC: 68.45, WB: 66.28, MC: 71.34, AMRL: 67.44, AMC: 66.33 } },
+        { name: 'Zachariassen, Kristoffer', position: 'M/AM RC', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 41.01, DC: 70.14, WB: 42.28, MC: 76.27, AMRL: 72.95, AMC: 74.24 } },
+        { name: 'Birmančević, Veljko', position: 'AM RL', leftFoot: 'Strong', rightFoot: 'Very Strong', ratings: { GK: 39.64, DC: 60.38, WB: 47.14, MC: 72.57, AMRL: 70.03, AMC: 69.38 } },
+        { name: 'Rommens, Philippe', position: 'AM C', leftFoot: 'Reasonable', rightFoot: 'Very Strong', ratings: { GK: 36.31, DC: 59.26, WB: 37.35, MC: 71.90, AMRL: 39.39, AMC: 67.97 } },
+        { name: 'Levi, Jonathan', position: 'AM RL', leftFoot: 'Very Strong', rightFoot: 'Weak', ratings: { GK: 34.91, DC: 61.51, WB: 57.25, MC: 69.21, AMRL: 64.72, AMC: 67.95 } },
+        { name: 'Lisztes, Krisztián', position: 'AM RLC', leftFoot: 'Strong', rightFoot: 'Very Strong', ratings: { GK: 32.75, DC: 57.95, WB: 35.56, MC: 69.45, AMRL: 63.79, AMC: 66.85 } },
+      ];
+
+      state.players = sample.map(item => {
+        const { bestRole, bestValue } = computeBestRole(item.position, item.ratings);
+        return { id: generateId(), ...item, bestRole, bestValue };
+      });
+      state.pitch = createEmptyPitch();
+      saveState();
+      renderAll();
+      showToast('Minta keret betöltve! Kipróbálhatod az Auto-rendezést és a húzogatást.', 'success');
     }
 
+    // =========================================================================
+    // MODALS: PLAYER ADD/EDIT, PICKER, CONFIRM
+    // =========================================================================
     function openPlayerModal(player = null) {
-      const form = document.getElementById('playerForm');
-      form.reset();
-      const delBtn = document.getElementById('btnDeletePlayerInModal');
-
-      if (player) {
-        document.getElementById('playerModalTitle').textContent = 'Játékos szerkesztése';
-        document.getElementById('editPlayerId').value = player.id;
-        document.getElementById('mName').value = player.name;
-        document.getElementById('mPos').value = player.position || '';
-        document.getElementById('mLeftFoot').value = player.leftFoot || '';
-        document.getElementById('mRightFoot').value = player.rightFoot || '';
-        document.getElementById('mGK').value = player.ratings.GK ?? 0;
-        document.getElementById('mDC').value = player.ratings.DC ?? 0;
-        document.getElementById('mWB').value = player.ratings.WB ?? 0;
-        document.getElementById('mMC').value = player.ratings.MC ?? 0;
-        document.getElementById('mAMRL').value = player.ratings.AMRL ?? 0;
-        document.getElementById('mAMC').value = player.ratings.AMC ?? 0;
-        delBtn.classList.remove('hidden');
-      } else {
-        document.getElementById('playerModalTitle').textContent = 'Játékos kézi hozzáadása';
-        document.getElementById('editPlayerId').value = '';
-        delBtn.classList.add('hidden');
-      }
+      document.getElementById('playerModalTitle').textContent = player ? 'Játékos szerkesztése' : 'Játékos kézi hozzáadása';
+      document.getElementById('editPlayerId').value = player ? player.id : '';
+      document.getElementById('pName').value = player ? player.name : '';
+      document.getElementById('pPos').value = player ? (player.position || '') : '';
+      document.getElementById('pLeftFoot').value = player ? (player.leftFoot || '') : '';
+      document.getElementById('pRightFoot').value = player ? (player.rightFoot || '') : '';
+      document.getElementById('pGK').value = player ? player.ratings.GK : 35.00;
+      document.getElementById('pDC').value = player ? player.ratings.DC : 65.00;
+      document.getElementById('pWB').value = player ? player.ratings.WB : 60.00;
+      document.getElementById('pMC').value = player ? player.ratings.MC : 68.00;
+      document.getElementById('pAMRL').value = player ? player.ratings.AMRL : 62.00;
+      document.getElementById('pAMC').value = player ? player.ratings.AMC : 64.00;
       document.getElementById('playerModal').classList.remove('hidden');
-      document.getElementById('mName').focus();
+      document.getElementById('pName').focus();
+    }
+
+    function deletePlayer(playerId) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      openConfirmModal('Játékos törlése', `Biztosan törlöd ${p.name} adatait a keretből és a pályáról is?`, () => {
+        state.players = state.players.filter(x => x.id !== playerId);
+        BOXES.forEach(b => {
+          state.pitch[b.id] = state.pitch[b.id].map(id => (id === playerId ? null : id));
+        });
+        saveState();
+        renderAll();
+        showToast(`${p.name} törölve.`, 'info');
+      });
     }
 
     function openPickerModal(box, slotIdx) {
       if (state.players.length === 0) {
-        showToast('Előbb olvass be vagy adj hozzá játékosokat!', 'info');
+        showToast('Előbb tölts be vagy adj hozzá játékosokat!', 'info');
         return;
       }
-      const tierIdx = Math.floor(slotIdx / box.cols);
       uiState.pickerTarget = { box, slotIdx };
-      document.getElementById('pickerTitle').textContent = `${box.label} — ${tierIdx + 1}. (${TIER_NAMES[tierIdx]})`;
+      const waveIdx = Math.floor(slotIdx / box.cols);
+      document.getElementById('pickerTitle').textContent = `${box.label} — ${WAVE_NAMES[waveIdx]}`;
       document.getElementById('pickerSubtitle').textContent = `Rendezve ${ROLE_LABELS[box.roleKey]} érték szerint`;
       document.getElementById('pickerSearch').value = '';
       renderPickerList();
@@ -1735,40 +1782,36 @@ Return ONLY a JSON array of objects with these exact keys:
       const { box, slotIdx } = uiState.pickerTarget;
       const q = document.getElementById('pickerSearch').value.trim().toLowerCase();
       const list = document.getElementById('pickerList');
-
       const alreadyInBox = new Set(state.pitch[box.id].filter(Boolean));
+
       const candidates = state.players
         .filter(p => !q || p.name.toLowerCase().includes(q) || (p.position || '').toLowerCase().includes(q))
         .sort((a, b) => {
-          const natDiff = (isNaturalAtBox(b, box.id) ? 1 : 0) - (isNaturalAtBox(a, box.id) ? 1 : 0);
+          const natDiff = (isNaturalInBox(b, box.id) ? 1 : 0) - (isNaturalInBox(a, box.id) ? 1 : 0);
           if (natDiff !== 0) return natDiff;
           return (b.ratings[box.roleKey] || 0) - (a.ratings[box.roleKey] || 0);
         });
 
       list.innerHTML = '';
       candidates.forEach(p => {
-        const isDisabled = alreadyInBox.has(p.id);
-        const isNat = isNaturalAtBox(p, box.id);
+        const disabled = alreadyInBox.has(p.id);
+        const nat = isNaturalInBox(p, box.id);
         const val = p.ratings[box.roleKey];
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.disabled = isDisabled;
-        btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition text-xs border ${
-          isDisabled
-            ? 'opacity-40 cursor-not-allowed bg-slate-950/40 border-slate-800'
-            : isNat
-            ? 'bg-emerald-950/40 hover:bg-emerald-900/50 border-emerald-500/40 text-slate-100'
-            : 'bg-slate-800/70 hover:bg-slate-700/80 border-slate-700/60 text-slate-100'
+        btn.disabled = disabled;
+        btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition text-xs ${
+          disabled ? 'opacity-35 cursor-not-allowed bg-slate-950/40' : 'bg-slate-800/75 hover:bg-slate-700/85 text-slate-100'
         }`;
         btn.innerHTML = `
           <div class="min-w-0 pr-2">
-            <div class="font-semibold truncate flex items-center gap-1.5">
-              ${isNat ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>' : ''}
-              <span>${escapeHtml(p.name)}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full ${nat ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+              <span class="font-semibold truncate">${escapeHtml(p.name)}</span>
             </div>
-            <div class="text-[10px] text-slate-400">${escapeHtml(p.position || '—')}${p.leftFoot || p.rightFoot ? ` · B:${p.leftFoot || '-'} J:${p.rightFoot || '-'}` : ''}</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(p.position || '—')}</div>
           </div>
-          <span class="font-bold shrink-0 ${getRatingTextClass(val)}">${formatPct(val)}</span>
+          <span class="font-bold shrink-0 ${getRatingTextClass(val)}">${formatPctShort(val)}</span>
         `;
         btn.addEventListener('click', () => {
           state.pitch[box.id][slotIdx] = p.id;
@@ -1788,10 +1831,108 @@ Return ONLY a JSON array of objects with these exact keys:
     }
 
     // =========================================================================
-    // EVENT LISTENERS & BOOT
+    // HELPERS
+    // =========================================================================
+    function generateId() {
+      return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function round2(v) {
+      const n = parseFloat(v);
+      return isNaN(n) ? 0 : Number(n.toFixed(2));
+    }
+
+    function computeBestRole(posStr, ratings) {
+      if (parseFMPosition(posStr).includes('GK')) {
+        return { bestRole: 'GK', bestValue: ratings.GK };
+      }
+      let bestRole = 'DC';
+      let bestValue = -1;
+      for (const k of ['DC', 'WB', 'MC', 'AMRL', 'AMC']) {
+        const val = Number(ratings[k]) || 0;
+        if (val > bestValue) { bestValue = val; bestRole = k; }
+      }
+      return { bestRole, bestValue };
+    }
+
+    function getPlayerById(id) {
+      return state.players.find(p => p.id === id) || null;
+    }
+
+    function getPlayerAssignmentCount(playerId) {
+      let c = 0;
+      for (const bid in state.pitch) {
+        for (const pid of state.pitch[bid]) {
+          if (pid === playerId) c++;
+        }
+      }
+      return c;
+    }
+
+    function getRatingTextClass(val) {
+      if (val >= 75) return 'text-emerald-300';
+      if (val >= 70) return 'text-green-300';
+      if (val >= 65) return 'text-amber-300';
+      return 'text-slate-400';
+    }
+
+    function formatPctShort(val) {
+      return (Number(val) || 0).toFixed(1).replace('.', ',') + '%';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setLoading(isLoading, text = 'Gemini AI elemzi a táblázatot...') {
+      document.getElementById('loadingStatusText').textContent = text;
+      document.getElementById('dropZoneIdle').classList.toggle('hidden', isLoading);
+      document.getElementById('dropZoneLoading').classList.toggle('hidden', !isLoading);
+    }
+
+    function updateScanBadge(text) {
+      const b = document.getElementById('scanResultBadge');
+      b.textContent = text;
+      b.classList.remove('hidden');
+    }
+
+    function showError(msg) {
+      document.getElementById('errorText').textContent = msg;
+      document.getElementById('errorBox').classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+      };
+      toast.className = `toast-anim pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl max-w-xs ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
     function initEvents() {
-      // Screenshot Dropzone
+      // Screenshot upload & drag-drop
       const dropZone = document.getElementById('dropZone');
       const fileInput = document.getElementById('fileInput');
       dropZone.addEventListener('click', () => fileInput.click());
@@ -1801,20 +1942,15 @@ Return ONLY a JSON array of objects with these exact keys:
           fileInput.value = '';
         }
       });
-      dropZone.addEventListener('dragover', e => {
-        e.preventDefault();
-        dropZone.classList.add('border-emerald-400', 'bg-emerald-950/30');
-      });
-      dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('border-emerald-400', 'bg-emerald-950/30');
-      });
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-emerald-400', 'bg-emerald-950/30'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-emerald-400', 'bg-emerald-950/30'));
       dropZone.addEventListener('drop', e => {
         e.preventDefault();
         dropZone.classList.remove('border-emerald-400', 'bg-emerald-950/30');
         if (e.dataTransfer.files?.[0]) processScreenshotFile(e.dataTransfer.files[0]);
       });
 
-      // Global Paste (Ctrl+V)
+      // Global Ctrl+V paste
       window.addEventListener('paste', e => {
         const items = e.clipboardData?.items;
         if (!items) return;
@@ -1832,142 +1968,119 @@ Return ONLY a JSON array of objects with these exact keys:
 
       document.getElementById('btnCloseError').addEventListener('click', hideError);
 
-      // Sidebar Filters
-      document.getElementById('searchInput').addEventListener('input', e => {
-        uiState.search = e.target.value;
-        renderPlayerList();
-      });
-      document.getElementById('posFilterSelect').addEventListener('change', e => {
-        uiState.posFilter = e.target.value;
-        renderPlayerList();
-      });
-      document.getElementById('sortSelect').addEventListener('change', e => {
-        uiState.sort = e.target.value;
-        renderPlayerList();
-      });
+      // Sidebar search & filters
+      document.getElementById('searchInput').addEventListener('input', e => { uiState.search = e.target.value; renderPlayerList(); });
+      document.getElementById('sortSelect').addEventListener('change', e => { uiState.sort = e.target.value; renderPlayerList(); });
+      document.getElementById('posFilterSelect').addEventListener('change', e => { uiState.posFilter = e.target.value; renderPlayerList(); });
 
-      // Display Mode Toggle
-      document.getElementById('btnModeRole').addEventListener('click', () => {
-        state.displayMode = 'role';
-        saveState();
-        renderAll();
-      });
-      document.getElementById('btnModeBest').addEventListener('click', () => {
-        state.displayMode = 'best';
-        saveState();
-        renderAll();
-      });
+      // Display mode toggle
+      document.getElementById('btnModeRole').addEventListener('click', () => { state.displayMode = 'role'; saveState(); renderAll(); });
+      document.getElementById('btnModeBest').addEventListener('click', () => { state.displayMode = 'best'; saveState(); renderAll(); });
 
-      // Auto Arrange & Undo
-      document.getElementById('btnAutoArrange').addEventListener('click', runAutoArrange);
-      document.getElementById('btnUndoArrange').addEventListener('click', undoAutoArrange);
+      // Auto-arrange & Undo
+      document.getElementById('btnAutoArrange').addEventListener('click', autoArrangeSquad);
+      document.getElementById('btnUndo').addEventListener('click', undoAutoArrange);
 
-      // Export / Import JSON
-      document.getElementById('btnExportJson').addEventListener('click', exportJson);
-      const jsonInput = document.getElementById('jsonFileInput');
-      document.getElementById('btnImportJson').addEventListener('click', () => jsonInput.click());
-      jsonInput.addEventListener('change', e => {
-        if (e.target.files?.[0]) {
-          importJsonFile(e.target.files[0]);
-          jsonInput.value = '';
-        }
-      });
-
-      // API Modal
-      document.getElementById('btnApiSettings').addEventListener('click', openApiModal);
-      document.getElementById('btnCloseApiModal').addEventListener('click', () => document.getElementById('apiModal').classList.add('hidden'));
-      document.getElementById('btnToggleApiVis').addEventListener('click', () => {
-        const inp = document.getElementById('inputApiKey');
-        inp.type = inp.type === 'password' ? 'text' : 'password';
-      });
-      document.getElementById('btnTestApi').addEventListener('click', testApiConnection);
-      document.getElementById('btnSaveApi').addEventListener('click', () => {
-        apiConfig.apiKey = document.getElementById('inputApiKey').value.trim();
-        apiConfig.model = document.getElementById('selectApiModel').value;
-        saveApiConfig();
-        document.getElementById('apiModal').classList.add('hidden');
-        showToast('API beállítások elmentve a böngészőbe!', 'success');
-      });
-      document.getElementById('btnDeleteApi').addEventListener('click', () => {
-        apiConfig.apiKey = '';
-        saveApiConfig();
-        document.getElementById('inputApiKey').value = '';
-        document.getElementById('apiTestResult').classList.add('hidden');
-        showToast('API kulcs törölve a böngészőből.', 'info');
-      });
-
-      // Clear Pitch & Squad
+      // Clear Pitch & Clear Squad
       document.getElementById('btnClearPitch').addEventListener('click', () => {
-        openConfirmModal('Tábla ürítése', 'Biztosan törlöd az összes játékost a taktikai tábláról? A bal oldali keret megmarad.', () => {
+        openConfirmModal('Tábla törlése', 'Biztosan kiüríted a taktikai táblát? A bal oldali játékoskeret megmarad.', () => {
+          uiState.previousPitch = JSON.parse(JSON.stringify(state.pitch));
           state.pitch = createEmptyPitch();
+          document.getElementById('btnUndo').disabled = false;
           saveState();
           renderAll();
           showToast('Taktikai tábla kiürítve.', 'info');
         });
       });
+
       document.getElementById('btnClearSquad').addEventListener('click', () => {
-        openConfirmModal('Teljes keret törlése', 'Biztosan törlöd a teljes betöltött keretet és a taktikai táblát is?', () => {
+        openConfirmModal('Teljes keret törlése', 'Biztosan törlöd az összes betöltött játékost és a taktikai táblát is?', () => {
           state.players = [];
           state.pitch = createEmptyPitch();
+          uiState.previousPitch = null;
+          document.getElementById('btnUndo').disabled = true;
+          document.getElementById('scanResultBadge').classList.add('hidden');
           saveState();
           renderAll();
-          document.getElementById('scanResultBadge').classList.add('hidden');
-          showToast('Keret és tábla törölve.', 'info');
+          showToast('Keret törölve.', 'info');
         });
       });
 
-      // Confirm Modal
-      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
-        document.getElementById('confirmModal').classList.add('hidden');
-        uiState.confirmCallback = null;
-      });
-      document.getElementById('btnConfirmOk').addEventListener('click', () => {
-        document.getElementById('confirmModal').classList.add('hidden');
-        if (uiState.confirmCallback) uiState.confirmCallback();
-        uiState.confirmCallback = null;
+      // Export / Import JSON
+      document.getElementById('btnExportJson').addEventListener('click', exportJson);
+      document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('importJsonInput').click());
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        if (e.target.files?.[0]) {
+          importJsonFile(e.target.files[0]);
+          e.target.value = '';
+        }
       });
 
-      // Player Add / Edit Modal
+      // API Key Modal events
+      document.getElementById('btnApiKey').addEventListener('click', () => openApiModal());
+      document.getElementById('btnCloseApiModal').addEventListener('click', () => document.getElementById('apiModal').classList.add('hidden'));
+      document.getElementById('btnToggleApiKeyVis').addEventListener('click', () => {
+        const inp = document.getElementById('apiKeyInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('btnFetchModels').addEventListener('click', () => {
+        const key = document.getElementById('apiKeyInput').value.trim();
+        fetchAvailableModels(key, false);
+      });
+      document.getElementById('apiKeyInput').addEventListener('input', e => {
+        clearTimeout(uiState.modelFetchTimer);
+        const val = e.target.value.trim();
+        if (val.length >= 25) {
+          uiState.modelFetchTimer = setTimeout(() => fetchAvailableModels(val, true), 550);
+        }
+      });
+      document.getElementById('btnTestConnection').addEventListener('click', testApiConnection);
+      document.getElementById('btnClearApiKey').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.API_KEY);
+        localStorage.removeItem(STORAGE_KEYS.MODEL);
+        document.getElementById('apiKeyInput').value = '';
+        document.getElementById('modelSelect').innerHTML = '<option value="">— Add meg az API kulcsot —</option>';
+        document.getElementById('modelFetchStatus').textContent = '';
+        document.getElementById('apiTestFeedback').classList.add('hidden');
+        updateApiHeaderBadge();
+        showToast('API kulcs törölve a böngészőből.', 'info');
+      });
+      document.getElementById('btnSaveApiModal').addEventListener('click', () => {
+        const key = document.getElementById('apiKeyInput').value.trim();
+        const model = document.getElementById('modelSelect').value.trim();
+        if (key) localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+        if (model) localStorage.setItem(STORAGE_KEYS.MODEL, model);
+        updateApiHeaderBadge();
+        document.getElementById('apiModal').classList.add('hidden');
+        if (key && model) showToast(`Beállítás mentve (${model})`, 'success');
+      });
+
+      // Manual Player Add / Edit Modal
       document.getElementById('btnManualAdd').addEventListener('click', () => openPlayerModal(null));
       document.getElementById('btnClosePlayerModal').addEventListener('click', () => document.getElementById('playerModal').classList.add('hidden'));
-      document.getElementById('btnCancelPlayer').addEventListener('click', () => document.getElementById('playerModal').classList.add('hidden'));
-
-      document.getElementById('btnDeletePlayerInModal').addEventListener('click', () => {
-        const id = document.getElementById('editPlayerId').value;
-        if (!id) return;
-        state.players = state.players.filter(p => p.id !== id);
-        for (const boxId in state.pitch) {
-          state.pitch[boxId] = state.pitch[boxId].map(pid => (pid === id ? null : pid));
-        }
-        saveState();
-        renderAll();
-        document.getElementById('playerModal').classList.add('hidden');
-        showToast('Játékos törölve.', 'info');
-      });
-
+      document.getElementById('btnCancelPlayerModal').addEventListener('click', () => document.getElementById('playerModal').classList.add('hidden'));
       document.getElementById('playerForm').addEventListener('submit', e => {
         e.preventDefault();
         const editId = document.getElementById('editPlayerId').value;
-        const name = document.getElementById('mName').value.trim();
+        const name = document.getElementById('pName').value.trim();
         if (!name) return;
-
-        const position = document.getElementById('mPos').value.trim();
-        const leftFoot = document.getElementById('mLeftFoot').value.trim();
-        const rightFoot = document.getElementById('mRightFoot').value.trim();
+        const position = document.getElementById('pPos').value.trim();
+        const leftFoot = document.getElementById('pLeftFoot').value.trim();
+        const rightFoot = document.getElementById('pRightFoot').value.trim();
         const ratings = {
-          GK: Number(parseFloat(document.getElementById('mGK').value || 0).toFixed(2)),
-          DC: Number(parseFloat(document.getElementById('mDC').value || 0).toFixed(2)),
-          WB: Number(parseFloat(document.getElementById('mWB').value || 0).toFixed(2)),
-          MC: Number(parseFloat(document.getElementById('mMC').value || 0).toFixed(2)),
-          AMRL: Number(parseFloat(document.getElementById('mAMRL').value || 0).toFixed(2)),
-          AMC: Number(parseFloat(document.getElementById('mAMC').value || 0).toFixed(2)),
+          GK: round2(document.getElementById('pGK').value),
+          DC: round2(document.getElementById('pDC').value),
+          WB: round2(document.getElementById('pWB').value),
+          MC: round2(document.getElementById('pMC').value),
+          AMRL: round2(document.getElementById('pAMRL').value),
+          AMC: round2(document.getElementById('pAMC').value),
         };
         const { bestRole, bestValue } = computeBestRole(position, ratings);
 
         if (editId) {
-          const existing = getPlayerById(editId);
-          if (existing) {
-            Object.assign(existing, { name, position, leftFoot, rightFoot, ratings, bestRole, bestValue });
+          const idx = state.players.findIndex(p => p.id === editId);
+          if (idx !== -1) {
+            state.players[idx] = { id: editId, name, position, leftFoot, rightFoot, ratings, bestRole, bestValue };
           }
           showToast(`${name} frissítve!`, 'success');
         } else {
@@ -1983,12 +2096,20 @@ Return ONLY a JSON array of objects with these exact keys:
       // Picker Modal
       document.getElementById('btnClosePicker').addEventListener('click', () => document.getElementById('pickerModal').classList.add('hidden'));
       document.getElementById('pickerSearch').addEventListener('input', renderPickerList);
+
+      // Confirm Modal
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        uiState.confirmCallback = null;
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (uiState.confirmCallback) uiState.confirmCallback();
+        uiState.confirmCallback = null;
+      });
     }
 
-    // Boot
     window.addEventListener('DOMContentLoaded', () => {
-      loadApiConfig();
-      updateApiStatusIndicator();
       loadState();
       initEvents();
       renderAll();
